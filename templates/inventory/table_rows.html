@@ -1,0 +1,72 @@
+{% for stone in page_obj %}
+<tr data-id="{{ stone.id }}">
+    <td data-col="sr_no">{{ page_obj.start_index|add:forloop.counter0 }}</td>
+    <td data-col="status">
+        {% if stone.status == 'Available' or stone.status == 'AVAILABLE' or not stone.status %}
+            <span class="badge badge-success">Available</span>
+        {% elif stone.status == 'On Memo' %}
+            <span class="badge badge-warning">On Memo</span>
+        {% elif stone.status == 'Sold' %}
+            <span class="badge badge-danger">Sold</span>
+        {% else %}
+            <span class="badge badge-secondary">{{ stone.status }}</span>
+        {% endif %}
+    </td>
+    <td data-col="video_link">
+        {% if stone.video_link %}
+            <a href="{{ stone.video_link }}" target="_blank" class="media-link"><i class="fa-solid fa-video"></i> View Video</a>
+        {% else %}
+            <span style="color: var(--text-muted);">-</span>
+        {% endif %}
+    </td>
+    <td data-col="image_link">
+        {% if stone.image_link %}
+            <a href="{{ stone.image_link }}" target="_blank" class="media-link"><i class="fa-solid fa-image"></i> View Image</a>
+        {% else %}
+            <span style="color: var(--text-muted);">-</span>
+        {% endif %}
+    </td>
+    <td data-col="stock_id"><strong>{{ stone.stock_id|default:stone.id }}</strong></td>
+    <td data-col="shape">{{ stone.shape|default:"-" }}</td>
+    <td data-col="ct">{{ stone.ct|default:"-" }} ct</td>
+    <td data-col="color">{{ stone.color|default:"-" }}</td>
+    <td data-col="clarity">{{ stone.clarity|default:"-" }}</td>
+    <td data-col="price_per_rate" class="editable-price" data-id="{{ stone.id }}" style="cursor: pointer; position: relative;">
+        $<span class="price-value">{{ stone.price_per_rate|default:"0.00" }}</span>
+        <i class="fa-solid fa-pencil edit-icon" style="font-size: 0.75rem; margin-left: 4px; opacity: 0.5; cursor: pointer;"></i>
+    </td>
+    <td data-col="sale_amt" id="sale-amt-{{ stone.id }}">${{ stone.sale_amt|default:"0.00" }}</td>
+    <td data-col="lab"><span class="badge badge-indigo">{{ stone.lab|default:"GIA" }}</span></td>
+    <td data-col="cert_number">{{ stone.cert_number|default:"-" }}</td>
+    <td data-col="cut">{{ stone.cut|default:"-" }}</td>
+    <td data-col="polish">{{ stone.polish|default:"-" }}</td>
+    <td data-col="symm">{{ stone.symm|default:"-" }}</td>
+    <td data-col="measurements">{{ stone.measurements|default:"-" }}</td>
+    <td data-col="ratio">{{ stone.ratio|default:"-" }}</td>
+    <td data-col="table">{% if stone.table %}{{ stone.table }}%{% else %}-{% endif %}</td>
+    <td data-col="depth">{% if stone.depth %}{{ stone.depth }}%{% else %}-{% endif %}</td>
+    <td data-col="fluo">{{ stone.fluo|default:"-" }}</td>
+    <td data-col="fluo_color">{{ stone.fluo_color|default:"-" }}</td>
+    <td data-col="girdle_thin">{{ stone.girdle_thin|default:"-" }}</td>
+    <td data-col="girdle_thick">{{ stone.girdle_thick|default:"-" }}</td>
+    <td data-col="girdle_percent">{{ stone.girdle_percent|default:"-" }}</td>
+    <td data-col="crown_height">{{ stone.crown_height|default:"-" }}</td>
+    <td data-col="crown_angle">{{ stone.crown_angle|default:"-" }}</td>
+    <td data-col="pavilion_angle">{{ stone.pavilion_angle|default:"-" }}</td>
+    <td data-col="girdle_condition">{{ stone.girdle_condition|default:"-" }}</td>
+    <td data-col="culet_size">{{ stone.culet_size|default:"-" }}</td>
+    <td data-col="ai_image_link">
+        {% if stone.ai_image_link %}
+            <a href="{{ stone.ai_image_link }}" target="_blank" class="media-link"><i class="fa-solid fa-wand-magic-sparkles"></i> View AI</a>
+        {% else %}
+            <span style="color: var(--text-muted);">-</span>
+        {% endif %}
+    </td>
+</tr>
+{% empty %}
+{% if page_obj.number == 1 %}
+<tr>
+    <td colspan="30" style="text-align: center; color: var(--text-muted); padding: 40px;">No diamonds found in stock matching the filters.</td>
+</tr>
+{% endif %}
+{% endfor %}

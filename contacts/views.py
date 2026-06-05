@@ -1,7 +1,9 @@
 from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
 from .models import Contact
 from .forms import ContactForm
 
+@login_required
 def contacts_list(request):
     # Filter by contact type from GET params
     contact_type = request.GET.get('type', '')
@@ -18,6 +20,7 @@ def contacts_list(request):
     }
     return render(request, 'contacts/list.html', context)
 
+@login_required
 def contact_create(request):
     if request.method == 'POST':
         form = ContactForm(request.POST)

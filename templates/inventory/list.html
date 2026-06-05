@@ -4,55 +4,239 @@
 
 {% block page_header %}Diamond Inventory{% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Desktop App Layout Override (Locks main page scroll to restrict scrolling strictly to the table) */
+    @media (min-width: 993px) {
+        html, body {
+            height: 100vh;
+            overflow: hidden;
+        }
+        .app-container {
+            height: 100vh;
+            overflow: hidden;
+        }
+        .main-wrapper {
+            height: 100vh;
+            overflow: hidden;
+        }
+        .content-body {
+            height: calc(100vh - var(--header-height));
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 20px 24px;
+            gap: 16px;
+        }
+        .sticky-filters {
+            position: static !important;
+            box-shadow: var(--shadow-soft) !important;
+            margin-bottom: 0 !important;
+            flex-shrink: 0;
+        }
+        .glass-panel:last-of-type {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin-bottom: 0 !important;
+            padding: 16px 20px;
+        }
+        .table-scroll-container {
+            flex-grow: 1;
+            max-height: none !important;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
+    }
+
+    /* Fallback and mobile scrolling styles */
+    .sticky-filters {
+        position: sticky;
+        top: 70px;
+        z-index: 100;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+    }
+    
+    .table-scroll-container {
+        max-height: 600px;
+        overflow-y: auto;
+        overflow-x: auto;
+        position: relative;
+        border-radius: 8px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    
+    /* Sticky Column Headers */
+    .responsive-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #f8fafc !important;
+        box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+    }
+    
+    /* Premium custom scrollbar styling */
+    .table-scroll-container::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    .table-scroll-container::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 4px;
+    }
+    .table-scroll-container::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+    .table-scroll-container::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+    
+    /* Excel-style Drag & Drop Reordering headers */
+    th[draggable="true"] {
+        cursor: grab;
+        position: relative;
+        user-select: none;
+    }
+    th[draggable="true"]:active {
+        cursor: grabbing;
+    }
+    th.dragging {
+        opacity: 0.4;
+        background: rgba(59, 130, 246, 0.1) !important;
+    }
+    th.over {
+        border-left: 3px solid #3b82f6 !important;
+        background: rgba(59, 130, 246, 0.05) !important;
+    }
+    
+    /* Media Links formatting */
+    .media-link {
+        font-size: 0.85rem;
+        color: #2563eb;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 500;
+        transition: color 0.2s ease;
+    }
+    .media-link:hover {
+        color: #1d4ed8;
+        text-decoration: underline;
+    }
+    
+    /* Inline edit styling */
+    .editable-price:hover {
+        background: rgba(0, 0, 0, 0.02);
+    }
+    .editable-price:hover .edit-icon {
+        opacity: 1 !important;
+    }
+    .price-edit-input {
+        width: 80px;
+        padding: 4px 6px;
+        border: 1px solid #3b82f6;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    
+    /* Columns drop-down checkbox layout */
+    .col-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
+    .col-checkbox-item:hover {
+        background: #f8fafc;
+    }
+    
+    /* Loading spinner indicator */
+    .scroll-loader {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 16px;
+        background: #ffffff;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    .spinner {
+        width: 28px;
+        height: 28px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #3b82f6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Inventory Filters Panel -->
-<div class="glass-panel" style="margin-bottom: 24px;">
-    <div class="panel-header">
-        <span class="panel-title"><i class="fa-solid fa-sliders"></i> Filter Stock</span>
+<!-- Inventory Filters Panel - Sticky -->
+<div class="glass-panel sticky-filters" style="margin-bottom: 24px; padding: 16px;">
+    <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 8px;">
+        <span class="panel-title" style="font-size: 1.1rem;"><i class="fa-solid fa-sliders"></i> Filter Stock</span>
     </div>
-    <form method="GET" action="" style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="form-row">
-            <div class="form-group">
-                <label class="form-label">Search</label>
-                <input type="text" name="search" value="{{ search_query }}" placeholder="Stock ID or Cert No..." class="form-control">
+    <form method="GET" action="" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="form-row" style="margin-bottom: 0;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Search</label>
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Stock ID or Cert No..." class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
             </div>
-            <div class="form-group">
-                <label class="form-label">Shape</label>
-                <select name="shape" class="form-control">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Shape</label>
+                <select name="shape" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
                     <option value="">All Shapes</option>
                     {% for s in shapes %}
                         <option value="{{ s }}" {% if selected_shape == s %}selected{% endif %}>{{ s }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="form-group">
-                <label class="form-label">Carat Range</label>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Carat Range</label>
                 <div style="display: flex; gap: 8px;">
-                    <input type="number" step="0.01" name="carat_min" value="{{ carat_min }}" placeholder="Min" class="form-control">
-                    <input type="number" step="0.01" name="carat_max" value="{{ carat_max }}" placeholder="Max" class="form-control">
+                    <input type="number" step="0.01" name="carat_min" value="{{ carat_min }}" placeholder="Min" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+                    <input type="number" step="0.01" name="carat_max" value="{{ carat_max }}" placeholder="Max" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
                 </div>
             </div>
-            <div class="form-group">
-                <label class="form-label">Color</label>
-                <select name="color" class="form-control">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Color</label>
+                <select name="color" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
                     <option value="">All Colors</option>
                     {% for c in colors %}
                         <option value="{{ c }}" {% if selected_color == c %}selected{% endif %}>{{ c }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="form-group">
-                <label class="form-label">Clarity</label>
-                <select name="clarity" class="form-control">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Clarity</label>
+                <select name="clarity" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
                     <option value="">All Clarities</option>
                     {% for cl in clarities %}
                         <option value="{{ cl }}" {% if selected_clarity == cl %}selected{% endif %}>{{ cl }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="form-group">
-                <label class="form-label">Availability</label>
-                <select name="availability" class="form-control">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Availability</label>
+                <select name="availability" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
                     <option value="">All Statuses</option>
                     {% for av in availabilities %}
                         <option value="{{ av }}" {% if selected_availability == av %}selected{% endif %}>{{ av }}</option>
@@ -60,92 +244,542 @@
                 </select>
             </div>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 12px;">
-            <a href="{% url 'inventory:list' %}" class="btn btn-secondary">Clear Filters</a>
-            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Search Stock</button>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <a href="{% url 'inventory:list' %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Clear Filters</a>
+            <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;"><i class="fa-solid fa-search"></i> Search Stock</button>
         </div>
     </form>
 </div>
 
-<!-- Diamonds Table -->
+<!-- Diamonds Table & Settings -->
 <div class="glass-panel">
-    <div class="panel-header">
+    <div class="panel-header" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
         <span class="panel-title">Stock List</span>
-        <button class="btn btn-primary" onclick="location.href='{% url 'inventory:create' %}'">
-            <i class="fa-solid fa-plus"></i> Add Single Diamond
-        </button>
+        
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <!-- Columns Configure Dropdown -->
+            <div class="dropdown" style="position: relative;">
+                <button class="btn btn-secondary" type="button" id="col-toggle-btn" style="padding: 8px 14px; font-size: 0.85rem;">
+                    <i class="fa-solid fa-columns"></i> Columns <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; margin-left: 4px;"></i>
+                </button>
+                <div class="dropdown-menu" id="col-toggle-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 280px; max-height: 380px; overflow-y: auto; z-index: 1050; padding: 12px; margin-top: 8px;">
+                    <h6 style="margin: 0 0 8px 0; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Show/Hide Columns</h6>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="sr_no"> Sr No</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="status"> Status</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="video_link"> Video</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="image_link"> Image</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="stock_id"> Stock ID</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="shape"> Shape</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="ct"> Weight</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="color"> Color</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="clarity"> Clarity</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="price_per_rate"> Price/Rate</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="sale_amt"> Sale Amt</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="lab"> Lab</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="cert_number"> Cert No</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="cut"> Cut</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="polish"> Polish</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="symm"> Symm</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="measurements"> Measurements</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="ratio"> Ratio</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="table"> Table</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="depth"> Depth</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="fluo"> Fluo</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="fluo_color"> Fluo Color</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="girdle_thin"> Girdle Thin</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="girdle_thick"> Girdle Thick</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="girdle_percent"> Girdle %</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="crown_height"> Crown Ht</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="crown_angle"> Crown Ang</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="pavilion_angle"> Pavilion Ang</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="girdle_condition"> Girdle Cond</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="culet_size"> Culet Size</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="ai_image_link"> AI Image</label>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="location.href='{% url 'inventory:create' %}'" style="padding: 8px 14px; font-size: 0.85rem;">
+                <i class="fa-solid fa-plus"></i> Add Single Diamond
+            </button>
+        </div>
     </div>
     
-    <div style="overflow-x: auto;">
+    <!-- Table Scroll Container -->
+    <div class="table-scroll-container" id="scroll-wrapper">
         <table class="responsive-table">
             <thead>
-                <tr>
-                    <th>Stock ID</th>
-                    <th>Shape</th>
-                    <th>Weight</th>
-                    <th>Color / Clarity</th>
-                    <th>Cut / Polish / Sym</th>
-                    <th>Lab & Cert</th>
-                    <th>Cost Price</th>
-                    <th>Asking Price</th>
-                    <th>Status</th>
+                <tr id="table-header-row">
+                    <th data-col="sr_no" draggable="true">Sr No</th>
+                    <th data-col="status" draggable="true">Status</th>
+                    <th data-col="video_link" draggable="true">Video</th>
+                    <th data-col="image_link" draggable="true">Image</th>
+                    <th data-col="stock_id" draggable="true">Stock ID</th>
+                    <th data-col="shape" draggable="true">Shape</th>
+                    <th data-col="ct" draggable="true">Weight</th>
+                    <th data-col="color" draggable="true">Color</th>
+                    <th data-col="clarity" draggable="true">Clarity</th>
+                    <th data-col="price_per_rate" draggable="true">Price/Rate</th>
+                    <th data-col="sale_amt" draggable="true">Sale Amt</th>
+                    <th data-col="lab" draggable="true">Lab</th>
+                    <th data-col="cert_number" draggable="true">Cert No</th>
+                    <th data-col="cut" draggable="true">Cut</th>
+                    <th data-col="polish" draggable="true">Polish</th>
+                    <th data-col="symm" draggable="true">Symm</th>
+                    <th data-col="measurements" draggable="true">Measurements</th>
+                    <th data-col="ratio" draggable="true">Ratio</th>
+                    <th data-col="table" draggable="true">Table</th>
+                    <th data-col="depth" draggable="true">Depth</th>
+                    <th data-col="fluo" draggable="true">Fluo</th>
+                    <th data-col="fluo_color" draggable="true">Fluo Color</th>
+                    <th data-col="girdle_thin" draggable="true">Girdle Thin</th>
+                    <th data-col="girdle_thick" draggable="true">Girdle Thick</th>
+                    <th data-col="girdle_percent" draggable="true">Girdle %</th>
+                    <th data-col="crown_height" draggable="true">Crown Ht</th>
+                    <th data-col="crown_angle" draggable="true">Crown Ang</th>
+                    <th data-col="pavilion_angle" draggable="true">Pavilion Ang</th>
+                    <th data-col="girdle_condition" draggable="true">Girdle Cond</th>
+                    <th data-col="culet_size" draggable="true">Culet Size</th>
+                    <th data-col="ai_image_link" draggable="true">AI Image</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for stone in page_obj %}
-                <tr>
-                    <td><strong>{{ stone.stock_id|default:stone.id }}</strong></td>
-                    <td class="shape-indicator">
-                        <div class="shape-icon"><i class="fa-solid fa-gem"></i></div>
-                        {{ stone.shape|default:"Round" }}
-                    </td>
-                    <td>{{ stone.ct|default:"-" }} ct</td>
-                    <td>{{ stone.color|default:"-" }} / {{ stone.clarity|default:"-" }}</td>
-                    <td>{{ stone.cut|default:"-" }} / {{ stone.polish|default:"-" }} / {{ stone.symm|default:"-" }}</td>
-                    <td>
-                        <span class="badge badge-indigo">{{ stone.lab|default:"GIA" }}</span><br>
-                        <small style="color: var(--text-muted);">{{ stone.cert_number|default:"-" }}</small>
-                    </td>
-                    <td>${{ stone.buyamt|default:"0" }}</td>
-                    <td>${{ stone.sale_amt|default:"0" }}</td>
-                    <td>
-                        {% if stone.status == 'Available' or not stone.status %}
-                            <span class="badge badge-success">Available</span>
-                        {% elif stone.status == 'On Memo' %}
-                            <span class="badge badge-warning">On Memo</span>
-                        {% else %}
-                            <span class="badge badge-danger">{{ stone.status }}</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="9" style="text-align: center; color: var(--text-muted);">No diamonds found in stock matching the filters.</td>
-                </tr>
-                {% endfor %}
+            <tbody id="table-body">
+                {% include 'inventory/table_rows.html' %}
             </tbody>
         </table>
     </div>
-
-    <!-- Pagination Controls -->
-    {% if page_obj.paginator.num_pages > 1 %}
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
-        <span style="font-size: 0.85rem; color: var(--text-secondary);">
-            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} (Total: {{ page_obj.paginator.count }} stones)
-        </span>
-        <div style="display: flex; gap: 8px;">
-            {% if page_obj.has_previous %}
-                <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_shape %}&shape={{ selected_shape }}{% endif %}{% if selected_color %}&color={{ selected_color }}{% endif %}{% if selected_clarity %}&clarity={{ selected_clarity }}{% endif %}{% if selected_availability %}&availability={{ selected_availability }}{% endif %}{% if carat_min %}&carat_min={{ carat_min }}{% endif %}{% if carat_max %}&carat_max={{ carat_max }}{% endif %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">First</a>
-                <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_shape %}&shape={{ selected_shape }}{% endif %}{% if selected_color %}&color={{ selected_color }}{% endif %}{% if selected_clarity %}&clarity={{ selected_clarity }}{% endif %}{% if selected_availability %}&availability={{ selected_availability }}{% endif %}{% if carat_min %}&carat_min={{ carat_min }}{% endif %}{% if carat_max %}&carat_max={{ carat_max }}{% endif %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Previous</a>
-            {% endif %}
-            
-            {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_shape %}&shape={{ selected_shape }}{% endif %}{% if selected_color %}&color={{ selected_color }}{% endif %}{% if selected_clarity %}&clarity={{ selected_clarity }}{% endif %}{% if selected_availability %}&availability={{ selected_availability }}{% endif %}{% if carat_min %}&carat_min={{ carat_min }}{% endif %}{% if carat_max %}&carat_max={{ carat_max }}{% endif %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Next</a>
-                <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_shape %}&shape={{ selected_shape }}{% endif %}{% if selected_color %}&color={{ selected_color }}{% endif %}{% if selected_clarity %}&clarity={{ selected_clarity }}{% endif %}{% if selected_availability %}&availability={{ selected_availability }}{% endif %}{% if carat_min %}&carat_min={{ carat_min }}{% endif %}{% if carat_max %}&carat_max={{ carat_max }}{% endif %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Last</a>
-            {% endif %}
-        </div>
+    
+    <!-- Infinite Scroll Loading Indicator -->
+    <div id="loader" class="scroll-loader" style="display: none;">
+        <div class="spinner"></div>
     </div>
-    {% endif %}
 </div>
 {% endblock %}
 
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ----------------------------------------------------
+    // 1. Columns Settings Dropdown Toggle
+    // ----------------------------------------------------
+    const colToggleBtn = document.getElementById('col-toggle-btn');
+    const colToggleMenu = document.getElementById('col-toggle-menu');
+    
+    colToggleBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        colToggleMenu.style.display = colToggleMenu.style.display === 'none' ? 'block' : 'none';
+    });
+    
+    document.addEventListener('click', function(e) {
+        if (!colToggleMenu.contains(e.target) && e.target !== colToggleBtn) {
+            colToggleMenu.style.display = 'none';
+        }
+    });
+
+    // ----------------------------------------------------
+    // 2. Hide / Show Columns Mechanics
+    // ----------------------------------------------------
+    const checkboxes = document.querySelectorAll('.col-toggle-checkbox');
+    
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const col = this.getAttribute('data-col');
+            toggleColumnVisibility(col, this.checked);
+            saveColumnVisibility();
+        });
+    });
+    
+    function toggleColumnVisibility(colName, isVisible) {
+        const table = document.querySelector('.responsive-table');
+        const th = table.querySelector(`thead th[data-col="${colName}"]`);
+        if (th) {
+            th.style.display = isVisible ? '' : 'none';
+        }
+        table.querySelectorAll(`tbody td[data-col="${colName}"]`).forEach(td => {
+            td.style.display = isVisible ? '' : 'none';
+        });
+    }
+    
+    function saveColumnVisibility() {
+        const visibility = {};
+        checkboxes.forEach(cb => {
+            visibility[cb.getAttribute('data-col')] = cb.checked;
+        });
+        localStorage.setItem('diamond_column_visibility', JSON.stringify(visibility));
+    }
+    
+    function restoreColumnVisibility() {
+        const visStr = localStorage.getItem('diamond_column_visibility');
+        if (!visStr) {
+            // Default columns to show initially (to avoid excessive width)
+            const defaultVisible = [
+                'sr_no', 'status', 'stock_id', 'shape', 'ct', 'color', 'clarity', 
+                'price_per_rate', 'sale_amt', 'lab', 'cert_number', 'video_link', 'image_link'
+            ];
+            checkboxes.forEach(cb => {
+                const col = cb.getAttribute('data-col');
+                cb.checked = defaultVisible.includes(col);
+                toggleColumnVisibility(col, cb.checked);
+            });
+            return;
+        }
+        try {
+            const visibility = JSON.parse(visStr);
+            checkboxes.forEach(cb => {
+                const col = cb.getAttribute('data-col');
+                if (col in visibility) {
+                    cb.checked = visibility[col];
+                    toggleColumnVisibility(col, cb.checked);
+                }
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // ----------------------------------------------------
+    // 3. Drag-and-Drop Column Reordering (Excel style)
+    // ----------------------------------------------------
+    let dragSrcEl = null;
+    
+    function initDragAndDrop() {
+        const ths = document.querySelectorAll('.responsive-table thead th');
+        ths.forEach(th => {
+            th.addEventListener('dragstart', handleDragStart);
+            th.addEventListener('dragover', handleDragOver);
+            th.addEventListener('dragenter', handleDragEnter);
+            th.addEventListener('dragleave', handleDragLeave);
+            th.addEventListener('drop', handleDrop);
+            th.addEventListener('dragend', handleDragEnd);
+        });
+    }
+    
+    function handleDragStart(e) {
+        dragSrcEl = this;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', this.getAttribute('data-col'));
+        this.classList.add('dragging');
+    }
+    
+    function handleDragOver(e) {
+        if (e.preventDefault) {
+            e.preventDefault();
+        }
+        e.dataTransfer.dropEffect = 'move';
+        return false;
+    }
+    
+    function handleDragEnter(e) {
+        this.classList.add('over');
+    }
+    
+    function handleDragLeave(e) {
+        this.classList.remove('over');
+    }
+    
+    function handleDrop(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        
+        if (dragSrcEl !== this) {
+            const targetCol = this.getAttribute('data-col');
+            const sourceCol = e.dataTransfer.getData('text/plain');
+            reorderColumns(sourceCol, targetCol);
+        }
+        return false;
+    }
+    
+    function handleDragEnd(e) {
+        document.querySelectorAll('.responsive-table thead th').forEach(el => {
+            el.classList.remove('dragging');
+            el.classList.remove('over');
+        });
+    }
+    
+    function reorderColumns(sourceCol, targetCol) {
+        const table = document.querySelector('.responsive-table');
+        const headers = Array.from(table.querySelectorAll('thead th'));
+        const sourceIndex = headers.findIndex(th => th.getAttribute('data-col') === sourceCol);
+        const targetIndex = headers.findIndex(th => th.getAttribute('data-col') === targetCol);
+        
+        if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return;
+        
+        // Move the TH header
+        const theadRow = table.querySelector('thead tr');
+        const sourceTH = headers[sourceIndex];
+        if (sourceIndex < targetIndex) {
+            theadRow.insertBefore(sourceTH, headers[targetIndex].nextSibling);
+        } else {
+            theadRow.insertBefore(sourceTH, headers[targetIndex]);
+        }
+        
+        // Move the corresponding TDs in each body row
+        table.querySelectorAll('tbody tr').forEach(row => {
+            const cells = Array.from(row.cells);
+            if (cells.length <= 1) return; // Skip empty/colspan rows
+            
+            const sourceTD = row.querySelector(`td[data-col="${sourceCol}"]`);
+            const targetTD = row.querySelector(`td[data-col="${targetCol}"]`);
+            
+            if (sourceTD && targetTD) {
+                if (sourceIndex < targetIndex) {
+                    row.insertBefore(sourceTD, targetTD.nextSibling);
+                } else {
+                    row.insertBefore(sourceTD, targetTD);
+                }
+            }
+        });
+        
+        saveColumnOrder();
+    }
+    
+    function saveColumnOrder() {
+        const cols = Array.from(document.querySelectorAll('.responsive-table thead th'))
+                          .map(th => th.getAttribute('data-col'));
+        localStorage.setItem('diamond_column_order', JSON.stringify(cols));
+    }
+    
+    function restoreColumnOrder() {
+        const orderStr = localStorage.getItem('diamond_column_order');
+        if (!orderStr) return;
+        try {
+            const order = JSON.parse(orderStr);
+            const table = document.querySelector('.responsive-table');
+            const theadRow = table.querySelector('thead tr');
+            
+            // Reorder headers
+            order.forEach(colName => {
+                const th = table.querySelector(`thead th[data-col="${colName}"]`);
+                if (th) theadRow.appendChild(th);
+            });
+            
+            // Reorder body cell items
+            table.querySelectorAll('tbody tr').forEach(row => {
+                if (row.cells.length <= 1) return;
+                order.forEach(colName => {
+                    const td = row.querySelector(`td[data-col="${colName}"]`);
+                    if (td) row.appendChild(td);
+                });
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // ----------------------------------------------------
+    // 4. Infinite Scroll (Pagination on scroll)
+    // ----------------------------------------------------
+    const scrollWrapper = document.getElementById('scroll-wrapper');
+    const tableBody = document.getElementById('table-body');
+    const loader = document.getElementById('loader');
+    
+    let nextPage = 2;
+    let isLoading = false;
+    let hasNextPage = {% if page_obj.has_next %}true{% else %}false{% endif %};
+    
+    scrollWrapper.addEventListener('scroll', function() {
+        if (isLoading || !hasNextPage) return;
+        
+        // Trigger loading when scrolled near the bottom (within 50px)
+        const scrollPosition = scrollWrapper.scrollTop + scrollWrapper.clientHeight;
+        const scrollThreshold = scrollWrapper.scrollHeight - 50;
+        
+        if (scrollPosition >= scrollThreshold) {
+            loadNextPage();
+        }
+    });
+    
+    function loadNextPage() {
+        isLoading = true;
+        loader.style.display = 'flex';
+        
+        // Preserve existing search and filter variables in the URL query
+        const currentUrlParams = new URLSearchParams(window.location.search);
+        currentUrlParams.set('page', nextPage);
+        currentUrlParams.set('ajax', '1');
+        
+        const fetchUrl = `${window.location.pathname}?${currentUrlParams.toString()}`;
+        
+        fetch(fetchUrl)
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP error ' + response.status);
+                return response.text();
+            })
+            .then(html => {
+                loader.style.display = 'none';
+                if (html.trim() === '') {
+                    hasNextPage = false;
+                } else {
+                    // Convert HTML string to elements and append to tbody
+                    const tempDiv = document.createElement('tbody');
+                    tempDiv.innerHTML = html;
+                    
+                    // We must apply column reordering and visibility to new cells before appending!
+                    const activeOrder = Array.from(document.querySelectorAll('.responsive-table thead th'))
+                                             .map(th => th.getAttribute('data-col'));
+                                             
+                    const visibleStates = {};
+                    checkboxes.forEach(cb => {
+                        visibleStates[cb.getAttribute('data-col')] = cb.checked;
+                    });
+                    
+                    tempDiv.querySelectorAll('tr').forEach(row => {
+                        // Apply column sorting to row
+                        activeOrder.forEach(colName => {
+                            const td = row.querySelector(`td[data-col="${colName}"]`);
+                            if (td) row.appendChild(td);
+                        });
+                        
+                        // Apply show/hide status to cells
+                        for (let col in visibleStates) {
+                            const td = row.querySelector(`td[data-col="${col}"]`);
+                            if (td) {
+                                td.style.display = visibleStates[col] ? '' : 'none';
+                            }
+                        }
+                        
+                        tableBody.appendChild(row);
+                    });
+                    
+                    nextPage++;
+                    setTimeout(() => {
+                        isLoading = false;
+                    }, 400);
+                }
+            })
+            .catch(err => {
+                console.error('Failed to load next page:', err);
+                loader.style.display = 'none';
+                setTimeout(() => {
+                    isLoading = false;
+                }, 400);
+            });
+    }
+
+    // ----------------------------------------------------
+    // 5. Inline Price Editing (Double click and save)
+    // ----------------------------------------------------
+    tableBody.addEventListener('click', function(e) {
+        // Toggle inline input when clicking edit-icon or cell itself
+        const editCell = e.target.closest('.editable-price');
+        if (!editCell) return;
+        
+        // Check if we are already editing this cell
+        if (editCell.querySelector('.price-edit-input')) return;
+        
+        const diamondId = editCell.getAttribute('data-id');
+        const priceSpan = editCell.querySelector('.price-value');
+        const originalPrice = priceSpan.innerText.trim();
+        
+        // Construct number input
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.step = '0.01';
+        input.className = 'price-edit-input';
+        input.value = originalPrice;
+        
+        // Hide existing text & edit icon, append input
+        priceSpan.style.display = 'none';
+        const editIcon = editCell.querySelector('.edit-icon');
+        if (editIcon) editIcon.style.display = 'none';
+        editCell.appendChild(input);
+        input.focus();
+        
+        // Inline edit events: Enter to save, Esc to cancel, Blur to save
+        input.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                savePriceEdit(diamondId, input.value, editCell, priceSpan, editIcon, originalPrice);
+            } else if (event.key === 'Escape') {
+                restoreCell(input, priceSpan, editIcon);
+            }
+        });
+        
+        input.addEventListener('blur', function() {
+            savePriceEdit(diamondId, input.value, editCell, priceSpan, editIcon, originalPrice);
+        });
+    });
+    
+    function restoreCell(input, priceSpan, editIcon) {
+        input.remove();
+        priceSpan.style.display = '';
+        if (editIcon) editIcon.style.display = '';
+    }
+    
+    function savePriceEdit(id, newPrice, cell, priceSpan, editIcon, originalPrice) {
+        // If price hasn't changed, just restore view
+        if (parseFloat(newPrice) === parseFloat(originalPrice)) {
+            restoreCell(cell.querySelector('.price-edit-input'), priceSpan, editIcon);
+            return;
+        }
+        
+        const input = cell.querySelector('.price-edit-input');
+        if (!input) return;
+        
+        // Temporarily style input to show saving state
+        input.style.borderColor = '#94a3b8';
+        input.disabled = true;
+        
+        fetch("{% url 'inventory:update_price' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                id: id,
+                price: newPrice
+            })
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Network error');
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                priceSpan.innerText = parseFloat(data.price_per_rate).toFixed(2);
+                
+                // Update corresponding sale amount cell in same row
+                const saleAmtCell = document.getElementById(`sale-amt-${id}`);
+                if (saleAmtCell) {
+                    saleAmtCell.innerText = `$${parseFloat(data.sale_amt).toFixed(2)}`;
+                }
+                
+                restoreCell(input, priceSpan, editIcon);
+            } else {
+                alert('Failed to update price: ' + data.error);
+                restoreCell(input, priceSpan, editIcon);
+            }
+        })
+        .catch(err => {
+            console.error('Error updating price:', err);
+            alert('An error occurred while saving the price.');
+            restoreCell(input, priceSpan, editIcon);
+        });
+    }
+    
+    // Helper to extract Django CSRF cookie
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // ----------------------------------------------------
+    // 6. Initialization sequence
+    // ----------------------------------------------------
+    restoreColumnOrder();
+    restoreColumnVisibility();
+    initDragAndDrop();
+});
+</script>
+{% endblock %}

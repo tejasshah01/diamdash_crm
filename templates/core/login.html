@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | DiamDash CRM</title>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style System -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="login-body">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <!-- Brand section -->
+            <div class="login-brand">
+                <img src="{% static 'images/logo.png' %}" alt="DiamDash Logo" class="login-logo">
+                <h1 class="login-title">DiamDash CRM</h1>
+                <p class="login-subtitle">Sign in to access your dashboard</p>
+            </div>
+
+            <!-- Error Messages -->
+            {% if form.errors or form.non_field_errors %}
+                <div class="login-error-alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <div>
+                        {% if form.non_field_errors %}
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        {% else %}
+                            Invalid username or password. Please try again.
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Login Form -->
+            <form method="post" action="{% url 'core:login' %}" class="login-form">
+                {% csrf_token %}
+                
+                <!-- Next parameter redirect path -->
+                {% if request.GET.next %}
+                    <input type="hidden" name="next" value="{{ request.GET.next }}">
+                {% endif %}
+
+                <!-- Username Input -->
+                <div class="form-group">
+                    <label for="id_username" class="form-label">Username</label>
+                    <div class="input-icon-wrapper">
+                        <input type="text" name="username" id="id_username" required placeholder="Enter your username" autocomplete="username" autofocus>
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                </div>
+
+                <!-- Password Input -->
+                <div class="form-group">
+                    <label for="id_password" class="form-label">Password</label>
+                    <div class="input-icon-wrapper">
+                        <input type="password" name="password" id="id_password" required placeholder="Enter your password" autocomplete="current-password">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button type="submit" class="btn-login">
+                    Sign In
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

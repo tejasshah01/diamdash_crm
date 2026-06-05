@@ -2,31 +2,37 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Sum
+from django.contrib.auth.decorators import login_required
 from .models import Memo, MemoItem, Invoice, CreditDebitNote
 from .forms import MemoForm, InvoiceForm, CreditDebitNoteForm
 from inventory.models import Diamond
 
 # Sales Memos List
+@login_required
 def memo_list(request):
     memos = Memo.objects.filter(memo_type='Sales').order_by('-created_at')
     return render(request, 'transactions/memo_list.html', {'memos': memos})
 
 # Purchase Memos List
+@login_required
 def purchase_memo_list(request):
     memos = Memo.objects.filter(memo_type='Purchase').order_by('-created_at')
     return render(request, 'transactions/purchase_memo_list.html', {'memos': memos})
 
 # Sales Invoices List
+@login_required
 def invoice_list(request):
     invoices = Invoice.objects.filter(invoice_type='Sales').order_by('-created_at')
     return render(request, 'transactions/invoice_list.html', {'invoices': invoices})
 
 # Purchase Invoices List
+@login_required
 def purchase_invoice_list(request):
     invoices = Invoice.objects.filter(invoice_type='Purchase').order_by('-created_at')
     return render(request, 'transactions/purchase_invoice_list.html', {'invoices': invoices})
 
 # Credit & Debit Notes Ledger List
+@login_required
 def credit_debit_list(request):
     notes = CreditDebitNote.objects.order_by('-created_at')
     
@@ -66,6 +72,7 @@ def credit_debit_list(request):
     return render(request, 'transactions/credit_debit_list.html', context)
 
 # Create Memo
+@login_required
 def memo_create(request):
     if request.method == 'POST':
         form = MemoForm(request.POST)
@@ -96,6 +103,7 @@ def memo_create(request):
     return render(request, 'transactions/memo_form.html', {'form': form})
 
 # Create Invoice
+@login_required
 def invoice_create(request):
     if request.method == 'POST':
         form = InvoiceForm(request.POST)
@@ -121,6 +129,7 @@ def invoice_create(request):
     return render(request, 'transactions/invoice_form.html', {'form': form})
 
 # Create Credit/Debit Note
+@login_required
 def credit_debit_create(request):
     if request.method == 'POST':
         form = CreditDebitNoteForm(request.POST)
@@ -132,6 +141,7 @@ def credit_debit_create(request):
     return render(request, 'transactions/credit_debit_form.html', {'form': form})
 
 # Return specific stone on a Memo to stock
+@login_required
 def memo_return_stone(request, memo_id, diamond_id):
     memo = get_object_or_404(Memo, memo_id=memo_id)
     item = get_object_or_404(MemoItem, memo=memo, diamond_id=diamond_id)
@@ -150,6 +160,7 @@ def memo_return_stone(request, memo_id, diamond_id):
         return redirect('transactions:purchase_memo_list')
 
 # Convert specific stone on a Memo to a Sale (Invoice)
+@login_required
 def memo_convert_to_sale(request, memo_id, diamond_id):
     memo = get_object_or_404(Memo, memo_id=memo_id)
     item = get_object_or_404(MemoItem, memo=memo, diamond_id=diamond_id)

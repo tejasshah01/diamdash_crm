@@ -1,94 +1,137 @@
-from django.shortcuts import render, redirect
-from django.core.paginator import Paginator
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views import View
+from django.views.generic import ListView, CreateView
+from django.urls import reverse_lazy
 from django.db.models import Q
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+from django.contrib.auth.mixins import LoginRequiredMixin
+from decimal import Decimal
+import json
+
 from .models import Diamond
 from .forms import DiamondForm
 
-def inventory_list(request):
-    diamonds = Diamond.objects.all()
+class DiamondListView(LoginRequiredMixin, ListView):
+    model = Diamond
+    template_name = 'inventory/list.html'
+    context_object_name = 'diamonds'
+    paginate_by = 50
 
-    # Search Query
-    search_query = request.GET.get('search', '').strip()
-    if search_query:
-        diamonds = diamonds.filter(
-            Q(stock_id__icontains=search_query) |
-            Q(cert_number__icontains=search_query) |
-            Q(vendor_stock_id__icontains=search_query)
-        )
+    def get_queryset(self):
+        queryset = super().get_queryset()
 
-    # Shape Filter
-    shape = request.GET.get('shape', '')
-    if shape:
-        diamonds = diamonds.filter(shape__iexact=shape)
+        # Search Query
+        search_query = self.request.GET.get('search', '').strip()
+        if search_query:
+            queryset = queryset.filter(
+                Q(stock_id__icontains=search_query) |
+                Q(cert_number__icontains=search_query) |
+                Q(vendor_stock_id__icontains=search_query)
+            )
 
-    # Carat Range
-    carat_min = request.GET.get('carat_min', '')
-    carat_max = request.GET.get('carat_max', '')
-    if carat_min:
+        # Shape Filter
+        shape = self.request.GET.get('shape', '')
+        if shape:
+            queryset = queryset.filter(shape__iexact=shape)
+
+        # Carat Range
+        carat_min = self.request.GET.get('carat_min', '')
+        carat_max = self.request.GET.get('carat_max', '')
+        if carat_min:
+            try:
+                queryset = queryset.filter(ct__gte=float(carat_min))
+            except ValueError:
+                pass
+        if carat_max:
+            try:
+                queryset = queryset.filter(ct__lte=float(carat_max))
+            except ValueError:
+                pass
+
+        # Color Filter
+        color = self.request.GET.get('color', '')
+        if color:
+            queryset = queryset.filter(color__iexact=color)
+
+        # Clarity Filter
+        clarity = self.request.GET.get('clarity', '')
+        if clarity:
+            queryset = queryset.filter(clarity__iexact=clarity)
+
+        # Availability Filter
+        availability = self.request.GET.get('availability', '')
+        if availability:
+            queryset = queryset.filter(status__iexact=availability)
+
+        return queryset.order_by('-id')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # print("context",context)
+
+        # Standard options for filters
+        context['shapes'] = ['Round', 'Oval', 'Pear', 'Emerald', 'Cushion', 'Marquise', 'Princess', 'Radiant', 'Heart', 'Asscher']
+        context['colors'] = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M']
+        context['clarities'] = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1']
+        context['availabilities'] = ['Available', 'On Memo', 'Sold']
+
+        # Filters state
+        context['search_query'] = self.request.GET.get('search', '').strip()
+        context['selected_shape'] = self.request.GET.get('shape', '')
+        context['selected_color'] = self.request.GET.get('color', '')
+        context['selected_clarity'] = self.request.GET.get('clarity', '')
+        context['selected_availability'] = self.request.GET.get('availability', '')
+        context['carat_min'] = self.request.GET.get('carat_min', '')
+        context['carat_max'] = self.request.GET.get('carat_max', '')
+
+        return context
+
+    def render_to_response(self, context, **response_kwargs):
+        # AJAX support for infinite scroll
+        if self.request.GET.get('ajax') == '1':
+            return self.response_class(
+                request=self.request,
+                template='inventory/table_rows.html',
+                context=context,
+                using=self.template_engine,
+                **response_kwargs
+            )
+        return super().render_to_response(context, **response_kwargs)
+
+class DiamondCreateView(LoginRequiredMixin, CreateView):
+    model = Diamond
+    form_class = DiamondForm
+    template_name = 'inventory/diamond_form.html'
+    success_url = reverse_lazy('inventory:list')
+
+@method_decorator(csrf_exempt, name='dispatch')
+class UpdatePriceView(LoginRequiredMixin, View):
+    def post(self, request, *args, **kwargs):
         try:
-            diamonds = diamonds.filter(ct__gte=float(carat_min))
-        except ValueError:
-            pass
-    if carat_max:
-        try:
-            diamonds = diamonds.filter(ct__lte=float(carat_max))
-        except ValueError:
-            pass
+            data = json.loads(request.body)
+            diamond_id = data.get('id')
+            new_price = data.get('price')
 
-    # Color Filter
-    color = request.GET.get('color', '')
-    if color:
-        diamonds = diamonds.filter(color__iexact=color)
+            diamond = get_object_or_404(Diamond, id=diamond_id)
 
-    # Clarity Filter
-    clarity = request.GET.get('clarity', '')
-    if clarity:
-        diamonds = diamonds.filter(clarity__iexact=clarity)
+            # Update price per rate
+            price_val = Decimal(str(new_price))
+            diamond.price_per_rate = price_val
 
-    # Availability Filter
-    availability = request.GET.get('availability', '')
-    if availability:
-        diamonds = diamonds.filter(status__iexact=availability)
-    else:
-        # Default behavior: show everything, but order it nicely
-        pass
+            # Update sale amount: sale_amt = price_per_rate * ct
+            if diamond.ct:
+                diamond.sale_amt = price_val * diamond.ct
+            else:
+                diamond.sale_amt = Decimal('0.00')
 
-    diamonds = diamonds.order_by('-id')
+            diamond.save()
 
-    # Pagination: 50 items per page
-    paginator = Paginator(diamonds, 50)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-
-    # Standard options for filters
-    shapes = ['Round', 'Oval', 'Pear', 'Emerald', 'Cushion', 'Marquise', 'Princess', 'Radiant', 'Heart', 'Asscher']
-    colors = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M']
-    clarities = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1']
-    availabilities = ['Available', 'On Memo', 'Sold']
-
-    context = {
-        'page_obj': page_obj,
-        'shapes': shapes,
-        'colors': colors,
-        'clarities': clarities,
-        'availabilities': availabilities,
-        'search_query': search_query,
-        'selected_shape': shape,
-        'selected_color': color,
-        'selected_clarity': clarity,
-        'selected_availability': availability,
-        'carat_min': carat_min,
-        'carat_max': carat_max,
-    }
-    return render(request, 'inventory/list.html', context)
-
-def diamond_create(request):
-    if request.method == 'POST':
-        form = DiamondForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect('inventory:list')
-    else:
-        form = DiamondForm()
-    return render(request, 'inventory/diamond_form.html', {'form': form})
-
+            return JsonResponse({
+                'success': True,
+                'price_per_rate': str(diamond.price_per_rate),
+                'sale_amt': str(diamond.sale_amt)
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=400)

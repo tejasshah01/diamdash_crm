@@ -1,10 +1,13 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.db.models import Sum
 from django.utils import timezone
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
 from inventory.models import Diamond
 from contacts.models import Contact
 from transactions.models import Memo, Invoice
 
+@login_required
 def dashboard(request):
     # Calculate total stock value from Supabase diamonds table (buyamt for Available stones)
     total_val = Diamond.objects.filter(status__iexact='Available').aggregate(Sum('buyamt'))['buyamt__sum'] or 0
@@ -77,4 +80,10 @@ def dashboard(request):
         'recent_stock': recent_stock_list,
     }
     return render(request, 'core/dashboard.html', context)
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('core:login')
+
 

@@ -4,6 +4,7 @@ from . import views
 app_name = 'inventory'
 
 urlpatterns = [
-    path('', views.inventory_list, name='list'),
-    path('add/', views.diamond_create, name='create'),
+    path('', views.DiamondListView.as_view(), name='list'),
+    path('add/', views.DiamondCreateView.as_view(), name='create'),
+    path('update-price/', views.UpdatePriceView.as_view(), name='update_price'),
 ]

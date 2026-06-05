@@ -74,13 +74,18 @@
             
             <!-- User Section -->
             <div class="user-section">
-                <div class="user-avatar">
-                    A
+                <div class="user-details">
+                    <div class="user-avatar">
+                        {{ request.user.username|slice:":1"|upper }}
+                    </div>
+                    <div class="user-info">
+                        <span class="user-name">{{ request.user.username }}</span>
+                        <span class="user-role">{% if request.user.is_superuser %}Super Admin{% else %}User{% endif %}</span>
+                    </div>
                 </div>
-                <div class="user-info">
-                    <span class="user-name">Admin User</span>
-                    <span class="user-role">Super Admin</span>
-                </div>
+                <a href="{% url 'core:logout' %}" class="logout-link" title="Logout">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </a>
             </div>
         </aside>
         
