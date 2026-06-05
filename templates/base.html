@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DiamDash CRM{% endblock %}</title>
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style System -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-section">
+                <a href="{% url 'core:dashboard' %}" class="brand-logo-container">
+                    <img src="{% static 'images/logo.png' %}" alt="DiamDash Logo">
+                </a>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item {% if request.resolver_match.view_name == 'core:dashboard' %}active{% endif %}">
+                    <a href="{% url 'core:dashboard' %}">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'inventory' in request.path %}active{% endif %}">
+                    <a href="{% url 'inventory:list' %}">
+                        <i class="fa-solid fa-gem"></i>
+                        <span>Inventory</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'contacts' in request.path %}active{% endif %}">
+                    <a href="{% url 'contacts:list' %}">
+                        <i class="fa-solid fa-address-book"></i>
+                        <span>Contacts</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'transactions/memos' in request.path %}active{% endif %}">
+                    <a href="{% url 'transactions:memo_list' %}">
+                        <i class="fa-solid fa-file-contract"></i>
+                        <span>Sales Memos</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'purchase-memos' in request.path %}active{% endif %}">
+                    <a href="{% url 'transactions:purchase_memo_list' %}">
+                        <i class="fa-solid fa-file-signature"></i>
+                        <span>Purchase Memos</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'transactions/invoices' in request.path %}active{% endif %}">
+                    <a href="{% url 'transactions:invoice_list' %}">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                        <span>Sales Invoices</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'purchase-invoices' in request.path %}active{% endif %}">
+                    <a href="{% url 'transactions:purchase_invoice_list' %}">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <span>Purchase Invoices</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if 'credit-debit-notes' in request.path %}active{% endif %}">
+                    <a href="{% url 'transactions:credit_debit_list' %}">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                        <span>Credit / Debit Notes</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <!-- User Section -->
+            <div class="user-section">
+                <div class="user-avatar">
+                    A
+                </div>
+                <div class="user-info">
+                    <span class="user-name">Admin User</span>
+                    <span class="user-role">Super Admin</span>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <!-- Top Sticky Header -->
+            <header class="top-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button id="sidebar-toggle" class="btn btn-secondary mobile-toggle-btn">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="page-title">
+                        {% block page_header %}Dashboard{% endblock %}
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <div class="quick-search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" placeholder="Search stock, memos...">
+                    </div>
+                    <button class="btn btn-secondary">
+                        <i class="fa-solid fa-bell"></i>
+                    </button>
+                    <button class="btn btn-primary" onclick="location.href='{% url 'inventory:list' %}'">
+                        <i class="fa-solid fa-plus"></i> New Stone
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Core Body Content -->
+            <main class="content-body">
+                {% block content %}
+                {% endblock %}
+            </main>
+            
+            <!-- Footer -->
+            <footer>
+                <p>&copy; 2026 DiamDash CRM. All rights reserved. Designed for the Diamond Trade.</p>
+            </footer>
+        </div>
+    </div>
+    {% block extra_js %}{% endblock %}
+    
+    <!-- Mobile Sidebar Toggle Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.querySelector('.sidebar');
+            const toggleBtn = document.getElementById('sidebar-toggle');
+            
+            // Create overlay dynamically
+            const overlay = document.createElement('div');
+            overlay.className = 'sidebar-overlay';
+            document.body.appendChild(overlay);
+            
+            toggleBtn.addEventListener('click', function() {
+                sidebar.classList.toggle('open');
+                overlay.classList.toggle('active');
+            });
+            
+            overlay.addEventListener('click', function() {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('active');
+            });
+            
+            // Close sidebar when clicking links on mobile
+            const navLinks = document.querySelectorAll('.nav-item a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    sidebar.classList.remove('open');
+                    overlay.classList.remove('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

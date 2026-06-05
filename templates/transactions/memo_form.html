@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Issue Memo | DiamDash CRM{% endblock %}
+
+{% block page_header %}Memo Issue Section{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 700px; margin: 0 auto;">
+    <div class="panel-header">
+        <span class="panel-title">
+            <i class="fa-solid fa-file-contract"></i> 
+            Create {% if form.initial.memo_type == 'Purchase' %}Purchase{% else %}Sales{% endif %} Memo
+        </span>
+    </div>
+    
+    <form method="POST" action="">
+        {% csrf_token %}
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="id_memo_id">Memo ID</label>
+                {{ form.memo_id }}
+                {{ form.memo_id.errors }}
+            </div>
+            <div class="form-group" style="display: none;">
+                <label class="form-label" for="id_memo_type">Memo Type</label>
+                {{ form.memo_type }}
+                {{ form.memo_type.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_contact">
+                    {% if form.initial.memo_type == 'Purchase' %}Vendor / Supplier{% else %}Customer / Broker{% endif %}
+                </label>
+                {{ form.contact }}
+                {{ form.contact.errors }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="id_date_issued">Date Issued</label>
+                {{ form.date_issued }}
+                {{ form.date_issued.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_due_date">Due Date</label>
+                {{ form.due_date }}
+                {{ form.due_date.errors }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_stone_ids">Diamonds Stock IDs</label>
+            {{ form.stone_ids }}
+            {{ form.stone_ids.errors }}
+            <small style="color: var(--text-muted); display: block; margin-top: 4px;">{{ form.stone_ids.help_text }}</small>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_remarks">Remarks</label>
+            {{ form.remarks }}
+            {{ form.remarks.errors }}
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+            <a href="{% if form.initial.memo_type == 'Purchase' %}{% url 'transactions:purchase_memo_list' %}{% else %}{% url 'transactions:memo_list' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Memo</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

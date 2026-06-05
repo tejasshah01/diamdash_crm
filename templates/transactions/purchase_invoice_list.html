@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Purchase Invoices | DiamDash CRM{% endblock %}
+
+{% block page_header %}Purchase Invoices (Bills Payable){% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="margin-bottom: 24px;">
+    <div class="panel-header">
+        <span class="panel-title"><i class="fa-solid fa-file-invoice"></i> Supplier Invoice History</span>
+        <button class="btn btn-primary" onclick="location.href='{% url 'transactions:invoice_create' %}?type=Purchase'">
+            <i class="fa-solid fa-plus"></i> Log Purchase Invoice
+        </button>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Invoice ID</th>
+                    <th>Supplier / Vendor</th>
+                    <th>Date Issued</th>
+                    <th>Due Date</th>
+                    <th>Stones Bought</th>
+                    <th>Total Amount</th>
+                    <th>Paid Amount</th>
+                    <th>Payment Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                <tr>
+                    <td><strong>{{ invoice.invoice_id }}</strong></td>
+                    <td>
+                        <strong>{{ invoice.contact.name }}</strong><br>
+                        <small style="color: var(--text-muted);">{{ invoice.contact.company }}</small>
+                    </td>
+                    <td>{{ invoice.date_issued|date:"Y-m-d" }}</td>
+                    <td>{{ invoice.due_date|date:"Y-m-d" }}</td>
+                    <td>
+                        {% for stone in invoice.stones.all %}
+                            <span class="badge badge-indigo" style="font-size: 0.75rem;">{{ stone.stock_id|default:stone.id }}</span>
+                        {% empty %}
+                            -
+                        {% endfor %}
+                    </td>
+                    <td>${{ invoice.total_amount|default:"0.00" }}</td>
+                    <td>${{ invoice.paid_amount|default:"0.00" }}</td>
+                    <td>
+                        {% if invoice.status == 'Paid' %}
+                            <span class="badge badge-success">Paid</span>
+                        {% elif invoice.status == 'Partial' %}
+                            <span class="badge badge-warning">Partial</span>
+                        {% else %}
+                            <span class="badge badge-danger">Unpaid</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">No Purchase Invoices found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

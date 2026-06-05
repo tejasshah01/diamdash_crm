@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Purchase Memos | DiamDash CRM{% endblock %}
+
+{% block page_header %}Purchase Memos (Consignments Inwards){% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="margin-bottom: 24px;">
+    <div class="panel-header">
+        <span class="panel-title"><i class="fa-solid fa-file-contract"></i> Active & Historical Purchase Memos</span>
+        <button class="btn btn-primary" onclick="location.href='{% url 'transactions:memo_create' %}?type=Purchase'">
+            <i class="fa-solid fa-plus"></i> Log Purchase Memo
+        </button>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Memo ID</th>
+                    <th>Supplier / Vendor</th>
+                    <th>Stones Details & Purchase/Return Actions</th>
+                    <th>Date Issued</th>
+                    <th>Due Date</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for memo in memos %}
+                <tr>
+                    <td><strong>{{ memo.memo_id }}</strong></td>
+                    <td>
+                        <strong>{{ memo.contact.name }}</strong><br>
+                        <small style="color: var(--text-muted);">{{ memo.contact.company }}</small>
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 320px;">
+                            {% for item in memo.items.all %}
+                            <div style="display: flex; justify-content: space-between; align-items: center; background: hsla(218, 40%, 97%, 0.6); padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                                <span style="font-size: 0.85rem; font-weight: 500;">
+                                    {{ item.diamond.stock_id|default:item.diamond.id }} ({{ item.diamond.shape }} {{ item.diamond.ct }}ct {{ item.diamond.color }}/{{ item.diamond.clarity }})
+                                </span>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    {% if item.status == 'Pending' %}
+                                        <span class="badge badge-warning" style="font-size: 0.7rem; padding: 2px 6px;">Pending</span>
+                                        <a href="{% url 'transactions:memo_convert_to_sale' memo.memo_id item.diamond.id %}" class="btn btn-primary" style="padding: 4px 8px; font-size: 0.7rem; background: var(--accent-emerald);" title="Purchase Stone">
+                                            <i class="fa-solid fa-cart-shopping"></i> Purchase
+                                        </a>
+                                        <a href="{% url 'transactions:memo_return_stone' memo.memo_id item.diamond.id %}" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.7rem; border-color: var(--accent-rose); color: var(--accent-rose);" title="Return to Vendor">
+                                            <i class="fa-solid fa-arrow-rotate-left"></i> Return
+                                        </a>
+                                    {% elif item.status == 'Returned' %}
+                                        <span class="badge badge-success" style="font-size: 0.7rem; padding: 2px 6px;"><i class="fa-solid fa-circle-check"></i> Returned</span>
+                                    {% else %}
+                                        <span class="badge badge-info" style="font-size: 0.7rem; padding: 2px 6px;"><i class="fa-solid fa-receipt"></i> Purchased</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>{{ memo.date_issued|date:"Y-m-d" }}</td>
+                    <td>{{ memo.due_date|date:"Y-m-d"|default:"-" }}</td>
+                    <td>{{ memo.remarks|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No Purchase Memos logged in the system.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

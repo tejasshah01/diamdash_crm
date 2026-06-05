@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Diamond | DiamDash CRM{% endblock %}
+
+{% block page_header %}Inventory Management{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 800px; margin: 0 auto;">
+    <div class="panel-header">
+        <span class="panel-title"><i class="fa-solid fa-gem"></i> Add Single Diamond to Stock</span>
+    </div>
+    
+    <form method="POST" action="">
+        {% csrf_token %}
+        
+        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            Basic Identifiers
+        </div>
+        <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+                <label class="form-label" for="id_stock_id">Stock ID</label>
+                {{ form.stock_id }}
+                {{ form.stock_id.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_sr_no">Serial No</label>
+                {{ form.sr_no }}
+                {{ form.sr_no.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_vendor_stock_id">Vendor Stock ID</label>
+                {{ form.vendor_stock_id }}
+                {{ form.vendor_stock_id.errors }}
+            </div>
+        </div>
+
+        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            Grading Specifications
+        </div>
+        <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+                <label class="form-label" for="id_shape">Shape</label>
+                {{ form.shape }}
+                {{ form.shape.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_weight">Carat Weight (ct)</label>
+                {{ form.weight }}
+                {{ form.weight.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_color">Color</label>
+                {{ form.color }}
+                {{ form.color.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_clarity">Clarity</label>
+                {{ form.clarity }}
+                {{ form.clarity.errors }}
+            </div>
+        </div>
+
+        <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+                <label class="form-label" for="id_cut">Cut</label>
+                {{ form.cut }}
+                {{ form.cut.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_polish">Polish</label>
+                {{ form.polish }}
+                {{ form.polish.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_symm">Symmetry</label>
+                {{ form.symm }}
+                {{ form.symm.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_fluorescence_intensity">Fluorescence</label>
+                {{ form.fluorescence_intensity }}
+                {{ form.fluorescence_intensity.errors }}
+            </div>
+        </div>
+
+        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            Lab & Pricing Details
+        </div>
+        <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+                <label class="form-label" for="id_lab">Lab</label>
+                {{ form.lab }}
+                {{ form.lab.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_report_no">Report / Certificate No</label>
+                {{ form.report_no }}
+                {{ form.report_no.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_measurement">Measurements</label>
+                {{ form.measurement }}
+                {{ form.measurement.errors }}
+            </div>
+        </div>
+
+        <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+                <label class="form-label" for="id_buyrate">Buy Rate ($)</label>
+                {{ form.buyrate }}
+                {{ form.buyrate.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_buyamt">Buy Total Amount ($)</label>
+                {{ form.buyamt }}
+                {{ form.buyamt.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_salerate">Sale Rate ($)</label>
+                {{ form.salerate }}
+                {{ form.salerate.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_saleamt">Sale Total Amount ($)</label>
+                {{ form.saleamt }}
+                {{ form.saleamt.errors }}
+            </div>
+        </div>
+
+        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            Origin & Attachments
+        </div>
+        <div class="form-row" style="margin-bottom: 16px;">
+            <div class="form-group">
+                <label class="form-label" for="id_vendor_name">Vendor Name</label>
+                {{ form.vendor_name }}
+                {{ form.vendor_name.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_location">Location / Location Box</label>
+                {{ form.location }}
+                {{ form.location.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_availability">Availability</label>
+                {{ form.availability }}
+                {{ form.availability.errors }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_certfile_link">Certificate URL</label>
+            {{ form.certfile_link }}
+            {{ form.certfile_link.errors }}
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="id_image_url">Image URL</label>
+            {{ form.image_url }}
+            {{ form.image_url.errors }}
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+            <a href="{% url 'inventory:list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Diamond</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | DiamDash CRM{% endblock %}
+
+{% block page_header %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- KPI Stats Cards -->
+<div class="card-grid">
+    <div class="glass-card cyan">
+        <div class="card-header">
+            <span class="card-title">Total Diamond Stock</span>
+            <div class="card-icon">
+                <i class="fa-solid fa-gem"></i>
+            </div>
+        </div>
+        <div class="card-value">{{ total_stock_value }}</div>
+        <div class="card-trend">
+            <span class="trend-up"><i class="fa-solid fa-arrow-up-long"></i> +4.2%</span>
+            <span>from last month</span>
+        </div>
+    </div>
+    
+    <div class="glass-card amber">
+        <div class="card-header">
+            <span class="card-title">Live Memos (Consignments)</span>
+            <div class="card-icon">
+                <i class="fa-solid fa-file-contract"></i>
+            </div>
+        </div>
+        <div class="card-value">{{ active_memos }}</div>
+        <div class="card-trend">
+            <span class="trend-up"><i class="fa-solid fa-arrow-up-long"></i> +8.1%</span>
+            <span>in brokers hands</span>
+        </div>
+    </div>
+    
+    <div class="glass-card emerald">
+        <div class="card-header">
+            <span class="card-title">Sales (This Month)</span>
+            <div class="card-icon">
+                <i class="fa-solid fa-receipt"></i>
+            </div>
+        </div>
+        <div class="card-value">{{ total_sales_month }}</div>
+        <div class="card-trend">
+            <span class="trend-up"><i class="fa-solid fa-arrow-up-long"></i> +12.4%</span>
+            <span>vs target</span>
+        </div>
+    </div>
+    
+    <div class="glass-card rose">
+        <div class="card-header">
+            <span class="card-title">Active Contacts</span>
+            <div class="card-icon">
+                <i class="fa-solid fa-user-group"></i>
+            </div>
+        </div>
+        <div class="card-value">{{ active_customers }}</div>
+        <div class="card-trend">
+            <span>92 Customers / 26 Vendors</span>
+        </div>
+    </div>
+</div>
+
+<!-- Main Panels -->
+<div class="glass-panel">
+    <div class="panel-header">
+        <span class="panel-title">Recent Memo Transactions</span>
+        <button class="btn btn-secondary" onclick="location.href='{% url 'transactions:memo_list' %}'">View All Memos</button>
+    </div>
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Memo ID</th>
+                    <th>Broker/Customer</th>
+                    <th>Stones</th>
+                    <th>Total Weight</th>
+                    <th>Est. Value</th>
+                    <th>Date Issued</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for memo in recent_memos %}
+                <tr>
+                    <td><strong>{{ memo.id }}</strong></td>
+                    <td>{{ memo.broker }}</td>
+                    <td>{{ memo.diamonds_count }}</td>
+                    <td>{{ memo.weight }}</td>
+                    <td>{{ memo.value }}</td>
+                    <td>{{ memo.date }}</td>
+                    <td>
+                        {% if memo.status == 'Pending' %}
+                            <span class="badge badge-warning">Pending Return/Sale</span>
+                        {% elif memo.status == 'Returned' %}
+                            <span class="badge badge-success">Returned</span>
+                        {% else %}
+                            <span class="badge badge-info">Approved (Sold)</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted);">No recent memo transactions found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-panel">
+    <div class="panel-header">
+        <span class="panel-title">Recently Added Diamond Stock</span>
+        <button class="btn btn-secondary" onclick="location.href='{% url 'inventory:list' %}'">View Full Inventory</button>
+    </div>
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Stock ID</th>
+                    <th>Shape</th>
+                    <th>Carats</th>
+                    <th>Color/Clarity</th>
+                    <th>Cut Grade</th>
+                    <th>Lab</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stone in recent_stock %}
+                <tr>
+                    <td><strong>{{ stone.stock_id }}</strong></td>
+                    <td class="shape-indicator">
+                        <div class="shape-icon"><i class="fa-solid fa-gem"></i></div>
+                        {{ stone.shape }}
+                    </td>
+                    <td>{{ stone.weight }}</td>
+                    <td>{{ stone.color }} / {{ stone.clarity }}</td>
+                    <td>{{ stone.cut }}</td>
+                    <td><span class="badge badge-indigo">{{ stone.lab }}</span></td>
+                    <td>{{ stone.price }}</td>
+                    <td>
+                        {% if stone.status == 'Available' %}
+                            <span class="badge badge-success">Available</span>
+                        {% elif stone.status == 'On Memo' %}
+                            <span class="badge badge-warning">On Memo</span>
+                        {% else %}
+                            <span class="badge badge-danger">Sold</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted);">No diamonds in stock currently.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

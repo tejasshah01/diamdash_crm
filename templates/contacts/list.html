@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Contacts | DiamDash CRM{% endblock %}
+
+{% block page_header %}Contact Directory{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="margin-bottom: 24px;">
+    <div class="panel-header">
+        <span class="panel-title">Manage Contacts</span>
+        <button class="btn btn-primary" onclick="location.href='{% url 'contacts:create' %}'">
+            <i class="fa-solid fa-user-plus"></i> Add New Contact
+        </button>
+    </div>
+    
+    <!-- Classification Tabs -->
+    <div style="display: flex; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+        <a href="{% url 'contacts:list' %}" class="btn {% if not selected_type %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 12px; font-size: 0.8rem;">All Contacts</a>
+        <a href="{% url 'contacts:list' %}?type=Customer" class="btn {% if selected_type == 'Customer' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 12px; font-size: 0.8rem;">Customers</a>
+        <a href="{% url 'contacts:list' %}?type=Vendor" class="btn {% if selected_type == 'Vendor' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 12px; font-size: 0.8rem;">Vendors / Suppliers</a>
+        <a href="{% url 'contacts:list' %}?type=Broker" class="btn {% if selected_type == 'Broker' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 6px 12px; font-size: 0.8rem;">Brokers / Agents</a>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Contact Name</th>
+                    <th>Company</th>
+                    <th>Type</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>City / Location</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for contact in contacts %}
+                <tr>
+                    <td><strong>{{ contact.name }}</strong></td>
+                    <td>{{ contact.company|default:"-" }}</td>
+                    <td>
+                        {% if contact.contact_type == 'Customer' %}
+                            <span class="badge badge-success">Customer</span>
+                        {% elif contact.contact_type == 'Vendor' %}
+                            <span class="badge badge-indigo">Vendor</span>
+                        {% else %}
+                            <span class="badge badge-warning">Broker</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ contact.phone|default:"-" }}</td>
+                    <td>{{ contact.email|default:"-" }}</td>
+                    <td>{{ contact.city|default:"-" }}</td>
+                    <td>
+                        {% if contact.status == 'Active' %}
+                            <span class="badge badge-info">Active</span>
+                        {% else %}
+                            <span class="badge badge-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted);">No contacts found matching the criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

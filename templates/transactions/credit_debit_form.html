@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Record Credit/Debit Note | DiamDash CRM{% endblock %}
+
+{% block page_header %}Financial Adjustments{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 600px; margin: 0 auto;">
+    <div class="panel-header">
+        <span class="panel-title"><i class="fa-solid fa-scale-balanced"></i> Record Credit / Debit Note</span>
+    </div>
+    
+    <form method="POST" action="">
+        {% csrf_token %}
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="id_note_id">Note Reference ID</label>
+                {{ form.note_id }}
+                {{ form.note_id.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_note_type">Note Type</label>
+                {{ form.note_type }}
+                {{ form.note_type.errors }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_contact">Contact (Customer/Vendor/Broker)</label>
+            {{ form.contact }}
+            {{ form.contact.errors }}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="id_amount">Amount ($)</label>
+                {{ form.amount }}
+                {{ form.amount.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_date">Date</label>
+                {{ form.date }}
+                {{ form.date.errors }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_invoice">Reference Invoice (Optional)</label>
+            {{ form.invoice }}
+            {{ form.invoice.errors }}
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="id_reason">Reason / Description</label>
+            {{ form.reason }}
+            {{ form.reason.errors }}
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+            <a href="{% url 'transactions:credit_debit_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Adjustment</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

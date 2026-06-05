@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Credit & Debit Notes Ledger | DiamDash CRM{% endblock %}
+
+{% block page_header %}Financial Adjustments & Ledgers{% endblock %}
+
+{% block content %}
+<!-- Net Ledger Balances Summary Panel -->
+<div class="glass-panel" style="margin-bottom: 24px;">
+    <div class="panel-header">
+        <span class="panel-title"><i class="fa-solid fa-scale-balanced"></i> Current Client Ledger Balances</span>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Contact / Company</th>
+                    <th>Contact Type</th>
+                    <th>Sales Total</th>
+                    <th>Purchase Total</th>
+                    <th>Net Balance Outstanding</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in ledger_balances %}
+                <tr>
+                    <td>
+                        <strong>{{ item.contact.name }}</strong><br>
+                        <small style="color: var(--text-muted);">{{ item.contact.company }}</small>
+                    </td>
+                    <td>
+                        {% if item.contact.contact_type == 'Customer' %}
+                            <span class="badge badge-success">Customer</span>
+                        {% elif item.contact.contact_type == 'Vendor' %}
+                            <span class="badge badge-indigo">Vendor</span>
+                        {% else %}
+                            <span class="badge badge-warning">Broker</span>
+                        {% endif %}
+                    </td>
+                    <td>${{ item.sales_total|default:"0.00" }}</td>
+                    <td>${{ item.purchase_total|default:"0.00" }}</td>
+                    <td>
+                        {% if item.balance > 0 %}
+                            <strong style="color: var(--accent-rose);">${{ item.balance|default:"0.00" }}</strong>
+                            {% if item.contact.contact_type == 'Vendor' %}
+                                <span class="badge badge-danger" style="font-size: 0.65rem;">We Owe Them</span>
+                            {% else %}
+                                <span class="badge badge-danger" style="font-size: 0.65rem;">They Owe Us</span>
+                            {% endif %}
+                        {% elif item.balance < 0 %}
+                            <strong style="color: var(--accent-emerald);">${{ item.balance|default:"0.00" }}</strong>
+                            <span class="badge badge-success" style="font-size: 0.65rem;">Credit Balance</span>
+                        {% else %}
+                            <span style="color: var(--text-muted);">$0.00</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">No ledger activity logged yet. Add Invoices or Credit/Debit notes to generate balances.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Log of Credit/Debit notes -->
+<div class="glass-panel">
+    <div class="panel-header">
+        <span class="panel-title"><i class="fa-solid fa-list-check"></i> Credit / Debit Notes Log</span>
+        <button class="btn btn-primary" onclick="location.href='{% url 'transactions:credit_debit_create' %}'">
+            <i class="fa-solid fa-plus"></i> Record Credit/Debit Note
+        </button>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table class="responsive-table">
+            <thead>
+                <tr>
+                    <th>Note ID</th>
+                    <th>Contact</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Invoice Ref</th>
+                    <th>Reason / Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for note in notes %}
+                <tr>
+                    <td><strong>{{ note.note_id }}</strong></td>
+                    <td>{{ note.contact.name }} ({{ note.contact.company|default:note.contact.contact_type }})</td>
+                    <td>
+                        {% if note.note_type == 'Credit' %}
+                            <span class="badge badge-success">Credit Note</span>
+                        {% else %}
+                            <span class="badge badge-danger">Debit Note</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>${{ note.amount }}</strong></td>
+                    <td>{{ note.date|date:"Y-m-d" }}</td>
+                    <td>{{ note.invoice.invoice_id|default:"-" }}</td>
+                    <td>{{ note.reason }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">No Credit/Debit notes recorded.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
