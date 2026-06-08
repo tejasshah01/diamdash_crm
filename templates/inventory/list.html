@@ -300,6 +300,10 @@
                 </div>
             </div>
             
+            <button class="btn btn-secondary" id="bulk-import-btn" style="padding: 8px 14px; font-size: 0.85rem;">
+                <i class="fa-solid fa-file-import"></i> Bulk Import
+            </button>
+            
             <button class="btn btn-primary" onclick="location.href='{% url 'inventory:create' %}'" style="padding: 8px 14px; font-size: 0.85rem;">
                 <i class="fa-solid fa-plus"></i> Add Single Diamond
             </button>
@@ -355,6 +359,8 @@
         <div class="spinner"></div>
     </div>
 </div>
+
+{% include 'inventory/bulk_import_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
