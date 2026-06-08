@@ -1,0 +1,801 @@
+<!-- Bulk Import Modal Overlay -->
+<div class="import-modal-overlay" id="bulk-import-modal" style="display: none;">
+    <div class="import-modal-card">
+        <!-- Modal Header -->
+        <div class="import-modal-header">
+            <h3 class="import-modal-title">
+                <i class="fa-solid fa-file-import" style="color: var(--accent-blue-mid); margin-right: 8px;"></i>
+                Bulk Import Inventory
+            </h3>
+            <button class="import-modal-close" id="close-import-modal-btn">&times;</button>
+        </div>
+        
+        <!-- Modal Body: Form state -->
+        <div class="import-modal-body" id="import-form-container">
+            <form id="bulk-import-form" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <!-- Vendor Selection Field -->
+                <div class="form-group">
+                    <label class="form-label" for="import-vendor-select">
+                        <i class="fa-solid fa-user-tie" style="margin-right: 4px;"></i> Select Vendor <span style="color: var(--accent-rose);">*</span>
+                    </label>
+                    <select class="form-control" name="vendor_code" id="import-vendor-select" required>
+                        <option value="">Loading vendors...</option>
+                    </select>
+                    <span class="field-hint">All imported diamonds will be associated with this vendor.</span>
+                </div>
+                
+                <!-- File Upload Dropzone -->
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fa-solid fa-file-excel" style="margin-right: 4px;"></i> Upload Excel or CSV File <span style="color: var(--accent-rose);">*</span>
+                    </label>
+                    <div class="upload-dropzone" id="file-dropzone">
+                        <input type="file" name="file" id="import-file-input" accept=".xlsx, .csv" style="display: none;" required />
+                        <div class="dropzone-content" id="dropzone-idle">
+                            <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+                            <p class="dropzone-text-main">Drag and drop your file here</p>
+                            <p class="dropzone-text-sub">Supports Excel (.xlsx) or CSV (.csv)</p>
+                            <button type="button" class="btn btn-secondary btn-sm" id="browse-files-btn" style="margin-top: 10px; padding: 6px 12px; font-size: 0.8rem;">Browse Files</button>
+                        </div>
+                        <div class="dropzone-content" id="dropzone-selected" style="display: none;">
+                            <i class="fa-regular fa-file-excel file-selected-icon"></i>
+                            <p class="file-name" id="selected-file-name">filename.xlsx</p>
+                            <p class="file-size" id="selected-file-size">0 KB</p>
+                            <button type="button" class="btn btn-secondary btn-sm" id="remove-file-btn" style="margin-top: 10px; padding: 4px 10px; font-size: 0.75rem; color: var(--accent-rose); border-color: hsla(346, 80%, 54%, 0.2); background: hsla(346, 80%, 54%, 0.04);">
+                                <i class="fa-solid fa-trash-can"></i> Remove File
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+
+                <!-- Error alert inside modal -->
+                <div class="import-error-alert" id="modal-error-alert" style="display: none;">
+                    <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i>
+                    <span id="modal-error-message">Error processing file.</span>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal Body: Loading state -->
+        <div class="import-modal-body text-center" id="import-loading-container" style="display: none; padding: 40px 20px;">
+            <div class="loading-spinner-wrapper">
+                <div class="loading-spinner"></div>
+            </div>
+            <h4 style="margin-top: 20px; font-weight: 600; color: var(--text-primary);">Processing Inventory File...</h4>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 6px;">Parsing rows and validating stock records. Please do not close this window.</p>
+        </div>
+
+        <!-- Modal Body: Success state -->
+        <div class="import-modal-body" id="import-success-container" style="display: none; padding-top: 20px;">
+            <div class="text-center" style="margin-bottom: 20px;">
+                <div class="success-icon-wrapper">
+                    <i class="fa-solid fa-circle-check success-icon"></i>
+                </div>
+                <h4 style="font-weight: 700; color: var(--text-primary); font-size: 1.25rem;">Import Completed Successfully!</h4>
+            </div>
+
+            <!-- Import Summary Report Card -->
+            <div class="summary-report-card">
+                <div class="summary-item success">
+                    <span class="num" id="stat-inserted">0</span>
+                    <span class="label">Inserted</span>
+                </div>
+                <div class="summary-item info">
+                    <span class="num" id="stat-updated">0</span>
+                    <span class="label">Updated</span>
+                </div>
+                <div class="summary-item danger">
+                    <span class="num" id="stat-deleted">0</span>
+                    <span class="label">Deleted</span>
+                </div>
+                <div class="summary-item warning" id="stat-skipped-wrapper">
+                    <span class="num" id="stat-skipped">0</span>
+                    <span class="label">Skipped</span>
+                </div>
+            </div>
+
+            <!-- List of Skipped Rows (Warnings) -->
+            <div id="skipped-details-section" style="display: none; margin-top: 16px;">
+                <h5 class="section-title">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber); margin-right: 6px;"></i>
+                    Skipped Rows Report
+                </h5>
+                <div class="skipped-table-container">
+                    <table class="skipped-table">
+                        <thead>
+                            <tr>
+                                <th>Row</th>
+                                <th>Stock ID</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="skipped-rows-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modal Footer -->
+        <div class="import-modal-footer">
+            <div id="footer-actions-idle">
+                <button type="button" class="btn btn-secondary" id="cancel-import-btn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="submit-import-btn" disabled>Import Stock</button>
+            </div>
+            <div id="footer-actions-success" style="display: none;">
+                <button type="button" class="btn btn-primary" id="finish-import-btn" style="width: 100%; justify-content: center;">Done & Refresh Page</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Extra Styles for Bulk Import Modal -->
+<style>
+    /* Overlay Background Backdrop Blur */
+    .import-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(8, 14, 24, 0.45);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .import-modal-overlay.active {
+        opacity: 1;
+    }
+    
+    /* Premium Glassmorphic Card Layout */
+    .import-modal-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        box-shadow: 0 24px 48px -12px rgba(18, 41, 62, 0.25);
+        border-radius: var(--radius-lg);
+        width: 100%;
+        max-width: 520px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transform: translateY(20px);
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    .import-modal-overlay.active .import-modal-card {
+        transform: translateY(0);
+    }
+    
+    .import-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .import-modal-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        margin: 0;
+    }
+    
+    .import-modal-close {
+        background: transparent;
+        border: none;
+        font-size: 1.5rem;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        line-height: 1;
+        padding: 4px;
+    }
+    
+    .import-modal-close:hover {
+        color: var(--accent-rose);
+        transform: rotate(90deg);
+    }
+    
+    .import-modal-body {
+        padding: 24px;
+        overflow-y: auto;
+        flex-grow: 1;
+    }
+    
+    .import-modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border-color);
+        background: var(--bg-primary);
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .import-modal-footer div {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        width: 100%;
+    }
+    
+    .field-hint {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+    }
+    
+    /* Drag & Drop Upload Zone */
+    .upload-dropzone {
+        border: 2px dashed var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 24px;
+        text-align: center;
+        cursor: pointer;
+        background: var(--bg-primary);
+        transition: var(--transition-smooth);
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .upload-dropzone:hover, .upload-dropzone.dragover {
+        border-color: var(--accent-blue-mid);
+        background: var(--accent-cyan-glow);
+    }
+    
+    .dropzone-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .dropzone-icon {
+        font-size: 2.2rem;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        transition: var(--transition-smooth);
+    }
+    
+    .upload-dropzone:hover .dropzone-icon {
+        color: var(--accent-blue-mid);
+        transform: translateY(-2px);
+    }
+    
+    .dropzone-text-main {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 2px;
+    }
+    
+    .dropzone-text-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+    }
+    
+    /* File Selected State */
+    .file-selected-icon {
+        font-size: 2.5rem;
+        color: var(--accent-emerald);
+        margin-bottom: 8px;
+    }
+    
+    .file-name {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        word-break: break-all;
+        max-width: 90%;
+        margin-bottom: 2px;
+    }
+    
+    .file-size {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+    }
+    
+    /* Instructions Hint Card */
+    .import-info-box {
+        display: flex;
+        gap: 12px;
+        background: var(--accent-cyan-glow);
+        border: 1px solid rgba(59, 130, 246, 0.15);
+        border-radius: var(--radius-sm);
+        padding: 12px 16px;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        margin-top: 16px;
+        line-height: 1.4;
+    }
+    
+    .info-icon {
+        font-size: 1.1rem;
+        color: var(--accent-blue-mid);
+        margin-top: 2px;
+        flex-shrink: 0;
+    }
+    
+    /* Error Banner inside Modal */
+    .import-error-alert {
+        display: flex;
+        align-items: center;
+        background: hsla(346, 80%, 54%, 0.08);
+        border: 1px solid hsla(346, 80%, 54%, 0.2);
+        color: var(--accent-rose);
+        padding: 12px 16px;
+        border-radius: var(--radius-sm);
+        font-size: 0.85rem;
+        margin-top: 16px;
+        font-weight: 500;
+    }
+    
+    /* Loading Spinner Animation */
+    .loading-spinner-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 60px;
+    }
+    
+    .loading-spinner {
+        width: 44px;
+        height: 44px;
+        border: 4px solid var(--border-color);
+        border-top: 4px solid var(--accent-blue-mid);
+        border-radius: 50%;
+        animation: import-spin 1s linear infinite;
+    }
+    
+    @keyframes import-spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Success Views Details */
+    .success-icon-wrapper {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: var(--accent-emerald-glow);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+    
+    .success-icon {
+        font-size: 2.2rem;
+        color: var(--accent-emerald);
+    }
+    
+    .summary-report-card {
+        display: flex;
+        gap: 16px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 16px;
+        margin-top: 12px;
+    }
+    
+    .summary-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 8px;
+    }
+    
+    .summary-item:not(:last-child) {
+        border-right: 1px solid var(--border-color);
+    }
+    
+    .summary-item .num {
+        font-size: 1.8rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    
+    .summary-item.success .num {
+        color: var(--accent-emerald);
+    }
+    
+    .summary-item.info .num {
+        color: var(--accent-blue-mid);
+    }
+    
+    .summary-item.danger .num {
+        color: var(--accent-rose);
+    }
+    
+    .summary-item.warning .num {
+        color: var(--accent-amber);
+    }
+    
+    .summary-item .label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 4px;
+    }
+    
+    /* Skipped Report Table list */
+    .section-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-secondary);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+    }
+    
+    .skipped-table-container {
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        max-height: 150px;
+        overflow-y: auto;
+    }
+    
+    .skipped-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+        text-align: left;
+    }
+    
+    .skipped-table th {
+        background: var(--bg-primary);
+        color: var(--text-secondary);
+        padding: 8px 12px;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .skipped-table td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
+    }
+    
+    .skipped-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+</style>
+
+<!-- Modal Javascript Controller -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const bulkImportBtn = document.getElementById('bulk-import-btn');
+    const importModal = document.getElementById('bulk-import-modal');
+    const closeImportModalBtn = document.getElementById('close-import-modal-btn');
+    const cancelImportBtn = document.getElementById('cancel-import-btn');
+    const finishImportBtn = document.getElementById('finish-import-btn');
+    const submitImportBtn = document.getElementById('submit-import-btn');
+    
+    const vendorSelect = document.getElementById('import-vendor-select');
+    const fileInput = document.getElementById('import-file-input');
+    const fileDropzone = document.getElementById('file-dropzone');
+    const browseFilesBtn = document.getElementById('browse-files-btn');
+    const removeFileBtn = document.getElementById('remove-file-btn');
+    
+    const dropzoneIdle = document.getElementById('dropzone-idle');
+    const dropzoneSelected = document.getElementById('dropzone-selected');
+    const selectedFileName = document.getElementById('selected-file-name');
+    const selectedFileSize = document.getElementById('selected-file-size');
+    
+    const formContainer = document.getElementById('import-form-container');
+    const loadingContainer = document.getElementById('import-loading-container');
+    const successContainer = document.getElementById('import-success-container');
+    
+    const modalErrorAlert = document.getElementById('modal-error-alert');
+    const modalErrorMessage = document.getElementById('modal-error-message');
+    
+    const footerActionsIdle = document.getElementById('footer-actions-idle');
+    const footerActionsSuccess = document.getElementById('footer-actions-success');
+    
+    const statInserted = document.getElementById('stat-inserted');
+    const statUpdated = document.getElementById('stat-updated');
+    const statDeleted = document.getElementById('stat-deleted');
+    const statSkipped = document.getElementById('stat-skipped');
+    const statSkippedWrapper = document.getElementById('stat-skipped-wrapper');
+    const skippedDetailsSection = document.getElementById('skipped-details-section');
+    const skippedRowsTbody = document.getElementById('skipped-rows-tbody');
+    
+    let isVendorsLoaded = false;
+
+    // Open Modal
+    if (bulkImportBtn) {
+        bulkImportBtn.addEventListener('click', function() {
+            openModal();
+        });
+    }
+
+    function openModal() {
+        importModal.style.display = 'flex';
+        // Trigger reflow for transition
+        setTimeout(() => {
+            importModal.classList.add('active');
+        }, 10);
+        
+        // Reset states
+        resetModalState();
+        
+        // Fetch vendors if not loaded
+        if (!isVendorsLoaded) {
+            fetchVendors();
+        }
+    }
+
+    function closeModal() {
+        importModal.classList.remove('active');
+        setTimeout(() => {
+            importModal.style.display = 'none';
+        }, 300);
+    }
+
+    closeImportModalBtn.addEventListener('click', closeModal);
+    cancelImportBtn.addEventListener('click', closeModal);
+
+    // Refresh page when done
+    finishImportBtn.addEventListener('click', function() {
+        location.reload();
+    });
+
+    // Reset Form and views inside Modal
+    function resetModalState() {
+        formContainer.style.display = 'block';
+        loadingContainer.style.display = 'none';
+        successContainer.style.display = 'none';
+        
+        footerActionsIdle.style.display = 'flex';
+        footerActionsSuccess.style.display = 'none';
+        
+        modalErrorAlert.style.display = 'none';
+        submitImportBtn.disabled = true;
+        
+        // Clear file input
+        fileInput.value = '';
+        dropzoneIdle.style.display = 'flex';
+        dropzoneSelected.style.display = 'none';
+        
+        statInserted.textContent = '0';
+        statUpdated.textContent = '0';
+        statDeleted.textContent = '0';
+        statSkipped.textContent = '0';
+        skippedDetailsSection.style.display = 'none';
+        skippedRowsTbody.innerHTML = '';
+    }
+
+    // Fetch Vendors dynamically from the BulkImport GET API endpoint
+    function fetchVendors() {
+        vendorSelect.innerHTML = '<option value="">Loading vendors list...</option>';
+        
+        fetch("{% url 'inventory:bulk_import' %}")
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.vendors.length > 0) {
+                    vendorSelect.innerHTML = '<option value="">-- Choose Vendor --</option>';
+                    data.vendors.forEach(v => {
+                        const option = document.createElement('option');
+                        option.value = v.code;
+                        option.textContent = v.name;
+                        vendorSelect.appendChild(option);
+                    });
+                    isVendorsLoaded = true;
+                } else {
+                    vendorSelect.innerHTML = '<option value="">No active vendors found. Please add vendors first.</option>';
+                }
+            })
+            .catch(err => {
+                console.error("Error loading vendors:", err);
+                vendorSelect.innerHTML = '<option value="">Error loading vendors. Try again.</option>';
+            });
+    }
+
+    // Dropzone actions
+    browseFilesBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        fileInput.click();
+    });
+    
+    fileDropzone.addEventListener('click', function() {
+        if (fileInput.value === '') {
+            fileInput.click();
+        }
+    });
+
+    fileInput.addEventListener('change', function() {
+        handleFileSelection(this.files[0]);
+    });
+
+    // Drag and drop mechanics
+    ['dragenter', 'dragover'].forEach(eventName => {
+        fileDropzone.addEventListener(eventName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            fileDropzone.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        fileDropzone.addEventListener(eventName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            fileDropzone.classList.remove('dragover');
+        }, false);
+    });
+
+    fileDropzone.addEventListener('drop', e => {
+        const dt = e.dataTransfer;
+        const file = dt.files[0];
+        
+        if (file) {
+            fileInput.files = dt.files; // assign to inputs
+            handleFileSelection(file);
+        }
+    }, false);
+
+    function handleFileSelection(file) {
+        if (!file) return;
+        
+        // Validate extension
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (ext !== 'xlsx' && ext !== 'csv') {
+            showError("Only Excel (.xlsx) or CSV (.csv) files are supported.");
+            fileInput.value = '';
+            return;
+        }
+        
+        // Hide error if shown
+        modalErrorAlert.style.display = 'none';
+        
+        // Update selection UI
+        selectedFileName.textContent = file.name;
+        selectedFileSize.textContent = formatBytes(file.size);
+        
+        dropzoneIdle.style.display = 'none';
+        dropzoneSelected.style.display = 'flex';
+        
+        validateForm();
+    }
+
+    removeFileBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        fileInput.value = '';
+        dropzoneIdle.style.display = 'flex';
+        dropzoneSelected.style.display = 'none';
+        validateForm();
+    });
+
+    vendorSelect.addEventListener('change', validateForm);
+
+    function validateForm() {
+        const hasVendor = vendorSelect.value !== '';
+        const hasFile = fileInput.value !== '';
+        submitImportBtn.disabled = !(hasVendor && hasFile);
+    }
+
+    function formatBytes(bytes, decimals = 2) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+
+    function showError(msg) {
+        modalErrorMessage.textContent = msg;
+        modalErrorAlert.style.display = 'flex';
+    }
+
+    // AJAX form submission
+    submitImportBtn.addEventListener('click', function() {
+        const vendor_code = vendorSelect.value;
+        const file = fileInput.files[0];
+        
+        if (!vendor_code || !file) return;
+        
+        // Change views to loading state
+        formContainer.style.display = 'none';
+        loadingContainer.style.display = 'block';
+        footerActionsIdle.style.display = 'none';
+        
+        const formData = new FormData();
+        formData.append('vendor_code', vendor_code);
+        formData.append('file', file);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+        
+        fetch("{% url 'inventory:bulk_import' %}", {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                // If it's a JSON response with an error, parse and throw it
+                return response.json().then(errData => {
+                    throw new Error(errData.error || `HTTP error! Status: ${response.status}`);
+                }).catch(() => {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // Populate summary statistics
+                statInserted.textContent = data.inserted || 0;
+                statUpdated.textContent = data.updated || 0;
+                statDeleted.textContent = data.deleted || 0;
+                statSkipped.textContent = data.skipped_count || 0;
+                
+                // Show/hide skipped report card
+                if (data.skipped_count > 0) {
+                    statSkippedWrapper.style.display = 'flex';
+                    skippedDetailsSection.style.display = 'block';
+                    
+                    // Populate details
+                    data.skipped.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td style="font-weight: 600; color: var(--text-secondary);">Row ${item.row}</td>
+                            <td style="font-family: monospace; font-size: 0.85rem;">${item.stock_id}</td>
+                            <td style="color: var(--accent-amber);">${item.reason}</td>
+                        `;
+                        skippedRowsTbody.appendChild(tr);
+                    });
+                } else {
+                    statSkippedWrapper.style.display = 'none';
+                    skippedDetailsSection.style.display = 'none';
+                }
+                
+                // Switch states to success view
+                loadingContainer.style.display = 'none';
+                successContainer.style.display = 'block';
+                footerActionsSuccess.style.display = 'flex';
+            } else {
+                showFormError(data.error || "An unknown error occurred during import.");
+            }
+        })
+        .catch(err => {
+            console.error("Bulk Import error:", err);
+            showFormError(err.message || "A network or server error occurred. Please check the spreadsheet format and try again.");
+        });
+    });
+
+    function showFormError(msg) {
+        // Restore form container state
+        loadingContainer.style.display = 'none';
+        formContainer.style.display = 'block';
+        footerActionsIdle.style.display = 'flex';
+        
+        showError(msg);
+    }
+});
+</script>

@@ -8,6 +8,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
+        ('contacts', '0001_initial'),
     ]
 
     operations = [
@@ -45,6 +46,21 @@ class Migration(migrations.Migration):
                 ('video_link', models.URLField(blank=True, db_column='diamond_video_link', null=True)),
                 ('image_link', models.URLField(blank=True, db_column='image_url', null=True)),
                 ('ai_image_link', models.URLField(blank=True, db_column='ai_image_url', null=True)),
+                ('vendor_stock_id', models.CharField(blank=True, max_length=100, null=True)),
+                ('type', models.CharField(blank=True, max_length=100, null=True)),
+                ('length', models.DecimalField(blank=True, decimal_places=3, max_digits=10, null=True)),
+                ('width', models.DecimalField(blank=True, decimal_places=3, max_digits=10, null=True)),
+                ('height', models.DecimalField(blank=True, decimal_places=3, max_digits=10, null=True)),
+                ('pavilion_depth', models.DecimalField(blank=True, decimal_places=3, max_digits=10, null=True)),
+                ('location', models.CharField(blank=True, max_length=255, null=True)),
+                ('return_timeline', models.CharField(blank=True, max_length=100, null=True)),
+                ('delivery_day', models.CharField(blank=True, db_column='delivery_day', max_length=255, null=True)),
+                ('certfile_link', models.CharField(blank=True, db_column='certfile_link', max_length=1000, null=True)),
+                ('actual_shape', models.CharField(blank=True, db_column='actual_shape', max_length=100, null=True)),
+                ('original_color', models.CharField(blank=True, db_column='original_color', max_length=100, null=True)),
+                ('image_original_link', models.URLField(blank=True, db_column='image_original_link', null=True)),
+                ('sr_no', models.IntegerField(blank=True, db_column='sr_no', null=True)),
+                ('vendor', models.ForeignKey(blank=True, db_column='vendor_id', db_constraint=False, null=True, on_delete=models.SET_NULL, to='contacts.contact', to_field='code')),
                 ('buyrate', models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True)),
                 ('buyamt', models.DecimalField(blank=True, decimal_places=2, max_digits=15, null=True)),
                 ('created_at', models.DateTimeField(blank=True, null=True)),
@@ -52,6 +68,19 @@ class Migration(migrations.Migration):
             ],
             options={
                 'db_table': 'diamonds',
+                'managed': False,
+            },
+        ),
+        migrations.CreateModel(
+            name='ShapeImage',
+            fields=[
+                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('shape', models.CharField(max_length=100, unique=True)),
+                ('image_url', models.TextField()),
+                ('created_at', models.DateTimeField(blank=True, null=True)),
+            ],
+            options={
+                'db_table': 'shape_images',
                 'managed': False,
             },
         ),

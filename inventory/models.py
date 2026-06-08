@@ -101,6 +101,22 @@ class Diamond(models.Model):
     # 30. AI Image Link (db column ai_image_url)
     ai_image_link = models.URLField(db_column='ai_image_url', null=True, blank=True)
 
+    # Missing database columns mapped to model fields
+    vendor_stock_id = models.CharField(max_length=100, null=True, blank=True)
+    type = models.CharField(max_length=100, null=True, blank=True)
+    length = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    width = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    height = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    pavilion_depth = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    location = models.CharField(max_length=255, null=True, blank=True)
+    return_timeline = models.CharField(max_length=100, null=True, blank=True)
+    delivery_day = models.CharField(db_column='delivery_day', max_length=255, null=True, blank=True)
+    certfile_link = models.CharField(db_column='certfile_link', max_length=1000, null=True, blank=True)
+    actual_shape = models.CharField(db_column='actual_shape', max_length=100, null=True, blank=True)
+    original_color = models.CharField(db_column='original_color', max_length=100, null=True, blank=True)
+    image_original_link = models.URLField(db_column='image_original_link', null=True, blank=True)
+    sr_no = models.IntegerField(db_column='sr_no', null=True, blank=True)
+
     # Vendor relation (db column vendor_id mapping to code of Contact, no database constraint)
     vendor = models.ForeignKey(Contact, db_column='vendor_id', to_field='code', on_delete=models.SET_NULL, null=True, blank=True, db_constraint=False)
     
@@ -116,3 +132,15 @@ class Diamond(models.Model):
 
     def __str__(self):
         return f"{self.stock_id or self.id} - {self.shape} {self.ct}ct"
+
+class ShapeImage(models.Model):
+    shape = models.CharField(max_length=100, unique=True)
+    image_url = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+
+    class Meta:
+        db_table = 'shape_images'
+        managed = False
+
+    def __str__(self):
+        return self.shape
