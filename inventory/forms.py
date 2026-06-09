@@ -27,27 +27,49 @@ LAB_CHOICES = [('', '-- Select --')] + [(l, l) for l in [
     'IGI', 'GIA', 'HRD', 'GCAL', 'AGS', 'NO-CERT',
 ]]
 
-CUT_CHOICES = [('', '-- Select --')] + [(c, c) for c in [
-    'Ideal', 'Excellent', 'Very Good', 'Good', 'Fair', 'Poor',
-]]
+CUT_CHOICES = [
+    ('', '-- Select --'),
+    ('ID', 'Ideal'),
+    ('EX', 'Excellent'),
+    ('VG', 'Very Good'),
+    ('GD', 'Good'),
+    ('FR', 'Fair'),
+    ('Poor', 'Poor'),
+]
 
-POLISH_CHOICES = [('', '-- Select --')] + [(p, p) for p in [
-    'Excellent', 'Very Good', 'Good', 'Fair', 'Poor',
-]]
+POLISH_CHOICES = [
+    ('', '-- Select --'),
+    ('EX', 'Excellent'),
+    ('VG', 'Very Good'),
+    ('GD', 'Good'),
+    ('FR', 'Fair'),
+    ('Poor', 'Poor'),
+]
 
-SYMMETRY_CHOICES = [('', '-- Select --')] + [(s, s) for s in [
-    'Excellent', 'Very Good', 'Good', 'Fair', 'Poor',
-]]
+SYMMETRY_CHOICES = [
+    ('', '-- Select --'),
+    ('EX', 'Excellent'),
+    ('VG', 'Very Good'),
+    ('GD', 'Good'),
+    ('FR', 'Fair'),
+    ('Poor', 'Poor'),
+]
 
-FLUORESCENCE_CHOICES = [('', '-- Select --')] + [(f, f) for f in [
-    'None', 'Faint', 'Medium', 'Strong', 'Very Strong',
-]]
+FLUORESCENCE_CHOICES = [
+    ('', '-- Select --'),
+    ('NONE', 'None'),
+    ('FNT', 'Faint'),
+    ('MED', 'Medium'),
+    ('STG', 'Strong'),
+    ('VS', 'Very Strong'),
+]
 
 STATUS_CHOICES = [('', '-- Select --')] + [
     ('Available', 'Available'),
     ('On Memo', 'On Memo'),
     ('Sold', 'Sold'),
     ('Non-Certi', 'Non-Certi'),
+    ('Hold', 'Hold'),
 ]
 
 
@@ -100,6 +122,8 @@ class DiamondForm(forms.ModelForm):
             'vendor', 'location', 'delivery_day', 'return_timeline',
             # Media
             'video_link',
+            'image_link',
+            'certfile_link',
         ]
         widgets = {
             # Basic Identifiers
@@ -146,29 +170,29 @@ class DiamondForm(forms.ModelForm):
                 attrs={'class': 'form-control'},
             ),
             'fluo_color': forms.TextInput(attrs={
-                'class': 'form-control', 'placeholder': 'e.g. Blue',
+                'class': 'form-control', 'placeholder': 'Fluorescence color if any',
             }),
             # Proportions & Measurements
             'measurements': forms.TextInput(attrs={
-                'class': 'form-control', 'placeholder': 'e.g. 6.5 x 6.5 x 4.0',
+                'class': 'form-control', 'placeholder': 'e.g. 6.50 - 6.55 x 4.00',
             }),
             'ratio': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.001', 'placeholder': '0.000',
+                'class': 'form-control', 'step': '0.01', 'placeholder': 'L/W Ratio',
             }),
             'table': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.01', 'placeholder': '0.00',
+                'class': 'form-control', 'placeholder': 'Table % (e.g. 57)',
             }),
             'depth': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.01', 'placeholder': '0.00',
+                'class': 'form-control', 'placeholder': 'Depth % (e.g. 61.5)',
             }),
             'length': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.001', 'placeholder': '0.000',
+                'class': 'form-control', 'step': '0.01', 'placeholder': 'Length (mm)',
             }),
             'width': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.001', 'placeholder': '0.000',
+                'class': 'form-control', 'step': '0.01', 'placeholder': 'Width (mm)',
             }),
             'height': forms.NumberInput(attrs={
-                'class': 'form-control', 'step': '0.001', 'placeholder': '0.000',
+                'class': 'form-control', 'step': '0.01', 'placeholder': 'Height (mm)',
             }),
             # Girdle Details
             'girdle_thin': forms.TextInput(attrs={
@@ -235,6 +259,12 @@ class DiamondForm(forms.ModelForm):
             # Media
             'video_link': forms.URLInput(attrs={
                 'class': 'form-control', 'placeholder': 'https://video-url...',
+            }),
+            'image_link': forms.URLInput(attrs={
+                'class': 'form-control', 'placeholder': 'Or paste image URL...',
+            }),
+            'certfile_link': forms.URLInput(attrs={
+                'class': 'form-control', 'placeholder': 'Or paste certificate URL...',
             }),
         }
 

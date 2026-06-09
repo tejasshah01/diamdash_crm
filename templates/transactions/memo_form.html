@@ -309,31 +309,38 @@
         
         // Append a new row to the table
         let rowCount = 0;
-        function addRow() {
+        function addRow(initialData = null) {
             rowCount++;
             const rowId = `stone-row-${rowCount}`;
             const tr = document.createElement('tr');
             tr.id = rowId;
             
+            const stockId = initialData ? initialData.stock_id : '';
+            const description = initialData ? initialData.description : '';
+            const weight = initialData ? initialData.weight : '';
+            const rate = initialData ? initialData.rate : '';
+            const amount = initialData ? initialData.amount : '';
+            const remarks = initialData ? (initialData.remarks || '') : '';
+            
             tr.innerHTML = `
                 <td>
-                    <input type="text" class="input-stock-id" name="item_stock_id" placeholder="Search stock ID..." autocomplete="off" required>
+                    <input type="text" class="input-stock-id" name="item_stock_id" placeholder="Search stock ID..." autocomplete="off" value="${stockId}" required>
                     <div class="suggestions-list"></div>
                 </td>
                 <td>
-                    <input type="text" class="input-description" name="item_description" placeholder="Description (Shape, Color, Clarity)" required>
+                    <input type="text" class="input-description" name="item_description" placeholder="Description (Shape, Color, Clarity)" value="${description}" required>
                 </td>
                 <td>
-                    <input type="number" class="input-weight" name="item_weight" step="0.001" placeholder="0.000" min="0" required>
+                    <input type="number" class="input-weight" name="item_weight" step="0.001" placeholder="0.000" min="0" value="${weight}" required>
                 </td>
                 <td>
-                    <input type="number" class="input-rate" name="item_rate" step="0.01" placeholder="0.00" min="0" required>
+                    <input type="number" class="input-rate" name="item_rate" step="0.01" placeholder="0.00" min="0" value="${rate}" required>
                 </td>
                 <td>
-                    <input type="number" class="input-amount" name="item_amount" step="0.01" placeholder="0.00" min="0" required>
+                    <input type="number" class="input-amount" name="item_amount" step="0.01" placeholder="0.00" min="0" value="${amount}" required>
                 </td>
                 <td>
-                    <input type="text" class="input-remarks" name="item_remarks" placeholder="Remarks...">
+                    <input type="text" class="input-remarks" name="item_remarks" placeholder="Remarks..." value="${remarks}">
                 </td>
                 <td>
                     <button type="button" class="btn-row-action btn-delete-row" title="Delete Row">
@@ -512,8 +519,28 @@
         inputDiscVal.addEventListener('input', calculateTotals);
         selectDiscType.addEventListener('change', calculateTotals);
         
-        // Add initial stone row
-        addRow();
+        // Prefilled stones array injected from Django template
+        const prefilledStones = [
+            {% for stone in prefilled_stones %}
+            {
+                stock_id: "{{ stone.stock_id|escapejs }}",
+                description: "{{ stone.shape|default:''|escapejs }}-{{ stone.ct|default:''|escapejs }}-{{ stone.color|default:''|escapejs }}-{{ stone.clarity|default:''|escapejs }}-{{ stone.lab|default:''|escapejs }}-{{ stone.cert_number|default:''|escapejs }}".split('-').filter(val => val !== '').join('-'),
+                weight: "{{ stone.ct|default:''|escapejs }}",
+                rate: "{{ stone.price_per_rate|default:''|escapejs }}",
+                amount: "{{ stone.sale_amt|default:''|escapejs }}"
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        
+        if (prefilledStones.length > 0) {
+            prefilledStones.forEach(stone => {
+                addRow(stone);
+            });
+            calculateTotals();
+        } else {
+            // Add initial empty stone row
+            addRow();
+        }
         
         // Bind Add Stone button
         btnAddStone.addEventListener('click', function() {

@@ -150,6 +150,18 @@ def memo_create(request):
             'gross_total': 0.00,
             'net_total': 0.00
         })
+        
+        # Load prefilled stones if query param is set
+        stones_param = request.GET.get('stones', '')
+        prefilled_stones = []
+        if stones_param:
+            stock_ids = [s.strip() for s in stones_param.split(',') if s.strip()]
+            prefilled_stones = list(Diamond.objects.filter(stock_id__in=stock_ids))
+            
+        return render(request, 'transactions/memo_form.html', {
+            'form': form,
+            'prefilled_stones': prefilled_stones
+        })
     return render(request, 'transactions/memo_form.html', {'form': form})
 
 
@@ -265,7 +277,24 @@ def invoice_create(request):
                 return redirect('transactions:purchase_invoice_list')
     else:
         invoice_type = request.GET.get('type', 'Sales')
-        form = InvoiceForm(initial={'invoice_type': invoice_type, 'date_issued': timezone.now().date(), 'due_date': timezone.now().date() + timezone.timedelta(days=30)})
+        stones_param = request.GET.get('stones', '')
+        
+        initial_data = {
+            'invoice_type': invoice_type, 
+            'date_issued': timezone.now().date(), 
+            'due_date': timezone.now().date() + timezone.timedelta(days=30)
+        }
+        
+        if stones_param:
+            stock_ids = [s.strip() for s in stones_param.split(',') if s.strip()]
+            initial_data['stone_ids'] = ', '.join(stock_ids)
+            
+            # Auto-calculate sum of sale amounts
+            total_sum = Diamond.objects.filter(stock_id__in=stock_ids).aggregate(total=Sum('sale_amt'))['total']
+            if total_sum:
+                initial_data['total_amount'] = float(total_sum)
+                
+        form = InvoiceForm(initial=initial_data)
     return render(request, 'transactions/invoice_form.html', {'form': form})
 
 # Create Credit/Debit Note

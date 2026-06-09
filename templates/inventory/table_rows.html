@@ -1,5 +1,6 @@
 {% for stone in page_obj %}
 <tr data-id="{{ stone.id }}">
+    <td data-col="select_stone" style="text-align: center;"><input type="checkbox" class="stone-select-checkbox" data-id="{{ stone.id }}" data-stock-id="{{ stone.stock_id|default:stone.id }}" style="cursor: pointer; width: 16px; height: 16px; accent-color: #3b82f6;"></td>
     <td data-col="sr_no">{{ page_obj.start_index|add:forloop.counter0 }}</td>
     <td data-col="status">
         {% if stone.status == 'Available' or stone.status == 'AVAILABLE' or not stone.status %}
@@ -8,6 +9,8 @@
             <span class="badge badge-warning">On Memo</span>
         {% elif stone.status == 'Sold' %}
             <span class="badge badge-danger">Sold</span>
+        {% elif stone.status == 'Hold' or stone.status == 'HOLD' %}
+            <span class="badge badge-info" style="background-color: #a855f7; color: #fff;">Hold</span>
         {% else %}
             <span class="badge badge-secondary">{{ stone.status }}</span>
         {% endif %}
@@ -61,6 +64,10 @@
         {% else %}
             <span style="color: var(--text-muted);">-</span>
         {% endif %}
+    </td>
+    <td data-col="actions" style="white-space: nowrap; text-align: center;">
+        <a href="{% url 'inventory:edit' stone.id %}" class="action-btn action-btn-edit" title="Edit Diamond"><i class="fa-solid fa-pen-to-square"></i></a>
+        <button type="button" class="action-btn action-btn-delete" data-id="{{ stone.id }}" data-stock="{{ stone.stock_id|default:stone.id }}" title="Delete Diamond"><i class="fa-solid fa-trash-can"></i></button>
     </td>
 </tr>
 {% empty %}

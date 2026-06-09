@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Add Diamond | DiamDash CRM{% endblock %}
+{% block title %}{% if is_edit %}Edit Diamond {{ diamond.stock_id|default:diamond.id }}{% else %}Add Diamond{% endif %} | DiamDash CRM{% endblock %}
 
 {% block page_header %}Inventory Management{% endblock %}
 
@@ -420,6 +420,130 @@
             font-size: 0.8rem;
         }
     }
+
+    /* ── Attachment Container & URL Input ────────────── */
+    .attachment-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .or-separator {
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #94a3b8;
+        letter-spacing: 1px;
+        margin: 4px 0;
+        position: relative;
+    }
+    .or-separator::before,
+    .or-separator::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        width: 35%;
+        height: 1px;
+        background: #e2e8f0;
+    }
+    .or-separator::before { left: 0; }
+    .or-separator::after { right: 0; }
+    
+    .url-input-field label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #475569;
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    /* ── Add New Vendor Modal Styling ─────────────────── */
+    .vendor-modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(3px);
+    }
+    .vendor-modal-overlay.active {
+        display: flex;
+    }
+    .vendor-modal {
+        background: #ffffff;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 540px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: modalFadeIn 0.3s ease;
+    }
+    @keyframes modalFadeIn {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .vendor-modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .vendor-modal-header h3 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .vendor-modal-header h3 i {
+        color: #2563eb;
+    }
+    .close-vendor-modal {
+        background: transparent;
+        border: none;
+        font-size: 1.5rem;
+        color: #64748b;
+        cursor: pointer;
+        transition: color 0.15s ease;
+        line-height: 1;
+    }
+    .close-vendor-modal:hover {
+        color: #1e293b;
+    }
+    .vendor-modal-body {
+        padding: 24px;
+        overflow-y: auto;
+        max-height: calc(80vh - 140px);
+    }
+    .vendor-modal-error-msg {
+        background: #fee2e2;
+        border: 1px solid #fca5a5;
+        color: #b91c1c;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 0.85rem;
+        margin-bottom: 16px;
+        font-weight: 500;
+    }
+    .vendor-modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        background: #f8fafc;
+    }
 </style>
 {% endblock %}
 
@@ -430,8 +554,8 @@
         <div class="form-main-header">
             <i class="fa-solid fa-gem"></i>
             <div class="header-text">
-                <h2>Add New Diamond</h2>
-                <p>Fill in the details to add a diamond to your inventory</p>
+                <h2>{% if is_edit %}Edit Diamond {{ diamond.stock_id|default:diamond.id }}{% else %}Add New Diamond{% endif %}</h2>
+                <p>{% if is_edit %}Modify the details of this diamond in your inventory{% else %}Fill in the details to add a diamond to your inventory{% endif %}</p>
             </div>
         </div>
 
@@ -706,31 +830,47 @@
                 </div>
             </div>
 
-            <!-- ═══════ Section 6: Attachments (File Uploads) ═══════ -->
+            <!-- ═══════ Section 6: Attachments (File Uploads / Links) ═══════ -->
             <div class="form-section-title">
                 <i class="fa-solid fa-cloud-arrow-up"></i> Attachments
             </div>
             <div class="upload-grid">
-                <!-- Image Upload -->
-                <div class="upload-zone" id="image-upload-zone">
-                    {{ form.image_file }}
-                    <i class="fa-solid fa-image upload-icon"></i>
-                    <span class="upload-label">Diamond Image</span>
-                    <span class="upload-hint">Drag & drop or click to upload (PNG, JPG, WebP)</span>
-                    <img class="upload-preview" id="image-preview" alt="Preview">
-                    <span class="upload-filename" id="image-filename"></span>
-                    {% if form.image_file.errors %}<span class="error-text">{{ form.image_file.errors.0 }}</span>{% endif %}
+                <!-- Image Attachment -->
+                <div class="attachment-container">
+                    <div class="upload-zone" id="image-upload-zone">
+                        {{ form.image_file }}
+                        <i class="fa-solid fa-image upload-icon"></i>
+                        <span class="upload-label">Upload Diamond Image</span>
+                        <span class="upload-hint">Drag & drop or click to upload (PNG, JPG, WebP)</span>
+                        <img class="upload-preview" id="image-preview" alt="Preview">
+                        <span class="upload-filename" id="image-filename"></span>
+                        {% if form.image_file.errors %}<span class="error-text">{{ form.image_file.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="or-separator">— OR —</div>
+                    <div class="url-input-field">
+                        <label for="id_image_link">Pasted Image URL</label>
+                        {{ form.image_link }}
+                        {% if form.image_link.errors %}<span class="error-text">{{ form.image_link.errors.0 }}</span>{% endif %}
+                    </div>
                 </div>
 
-                <!-- Certificate Upload -->
-                <div class="upload-zone" id="cert-upload-zone">
-                    {{ form.certificate_file }}
-                    <i class="fa-solid fa-file-pdf upload-icon"></i>
-                    <span class="upload-label">Certificate File</span>
-                    <span class="upload-hint">Drag & drop or click to upload (PDF, PNG, JPG)</span>
-                    <img class="upload-preview" id="cert-preview" alt="Preview">
-                    <span class="upload-filename" id="cert-filename"></span>
-                    {% if form.certificate_file.errors %}<span class="error-text">{{ form.certificate_file.errors.0 }}</span>{% endif %}
+                <!-- Certificate Attachment -->
+                <div class="attachment-container">
+                    <div class="upload-zone" id="cert-upload-zone">
+                        {{ form.certificate_file }}
+                        <i class="fa-solid fa-file-pdf upload-icon"></i>
+                        <span class="upload-label">Upload Certificate File</span>
+                        <span class="upload-hint">Drag & drop or click to upload (PDF, PNG, JPG)</span>
+                        <img class="upload-preview" id="cert-preview" alt="Preview">
+                        <span class="upload-filename" id="cert-filename"></span>
+                        {% if form.certificate_file.errors %}<span class="error-text">{{ form.certificate_file.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="or-separator">— OR —</div>
+                    <div class="url-input-field">
+                        <label for="id_certfile_link">Pasted Certificate URL</label>
+                        {{ form.certfile_link }}
+                        {% if form.certfile_link.errors %}<span class="error-text">{{ form.certfile_link.errors.0 }}</span>{% endif %}
+                    </div>
                 </div>
             </div>
 
@@ -740,7 +880,63 @@
                     <i class="fa-solid fa-xmark"></i> Cancel
                 </a>
                 <button type="submit" class="btn btn-save">
-                    <i class="fa-solid fa-check"></i> Save Diamond
+                    <i class="fa-solid fa-check"></i> {% if is_edit %}Update Diamond{% else %}Save Diamond{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add New Vendor Modal Overlay -->
+<div id="vendor-modal-overlay" class="vendor-modal-overlay">
+    <div class="vendor-modal">
+        <div class="vendor-modal-header">
+            <h3><i class="fa-solid fa-building"></i> Add New Vendor</h3>
+            <button type="button" class="close-vendor-modal" id="close-vendor-modal-btn">&times;</button>
+        </div>
+        <form id="ajax-vendor-form">
+            <div class="vendor-modal-body">
+                <div id="vendor-modal-error" class="vendor-modal-error-msg" style="display: none;"></div>
+                
+                <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+                    <div class="form-field">
+                        <label for="modal_vendor_name">Vendor Name *</label>
+                        <input type="text" id="modal_vendor_name" name="name" class="form-control" placeholder="e.g. John Doe" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="modal_vendor_code">Vendor Code *</label>
+                        <input type="text" id="modal_vendor_code" name="code" class="form-control" placeholder="e.g. JD01" required>
+                    </div>
+                </div>
+                
+                <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+                    <div class="form-field">
+                        <label for="modal_vendor_company">Company Name</label>
+                        <input type="text" id="modal_vendor_company" name="company" class="form-control" placeholder="e.g. Acme Diamonds">
+                    </div>
+                    <div class="form-field">
+                        <label for="modal_vendor_phone">Phone</label>
+                        <input type="text" id="modal_vendor_phone" name="phone" class="form-control" placeholder="e.g. +91 9999999999">
+                    </div>
+                </div>
+                
+                <div class="form-grid form-grid-2">
+                    <div class="form-field">
+                        <label for="modal_vendor_email">Email</label>
+                        <input type="email" id="modal_vendor_email" name="email" class="form-control" placeholder="e.g. vendor@example.com">
+                    </div>
+                    <div class="form-field">
+                        <label for="modal_vendor_city">City</label>
+                        <input type="text" id="modal_vendor_city" name="city" class="form-control" placeholder="e.g. Mumbai">
+                    </div>
+                </div>
+            </div>
+            <div class="vendor-modal-footer">
+                <button type="button" class="btn btn-cancel" id="cancel-vendor-modal-btn">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </button>
+                <button type="submit" class="btn btn-save" id="submit-vendor-modal-btn">
+                    <i class="fa-solid fa-check"></i> Save Vendor
                 </button>
             </div>
         </form>
@@ -833,6 +1029,108 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (buyRateInput && buyAmtInput) {
         buyRateInput.addEventListener('input', () => calcAmount(buyRateInput, buyAmtInput));
+    }
+
+    // ── Add New Vendor Modal Logic ──────────────────────
+    const addVendorLink = document.querySelector('.add-vendor-link');
+    const modalOverlay = document.getElementById('vendor-modal-overlay');
+    const closeBtn = document.getElementById('close-vendor-modal-btn');
+    const cancelBtn = document.getElementById('cancel-vendor-modal-btn');
+    const modalForm = document.getElementById('ajax-vendor-form');
+    const modalError = document.getElementById('vendor-modal-error');
+    const vendorSelect = document.getElementById('id_vendor');
+
+    if (addVendorLink && modalOverlay) {
+        addVendorLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            // Reset modal form
+            modalForm.reset();
+            modalError.style.display = 'none';
+            modalError.textContent = '';
+            // Open modal
+            modalOverlay.classList.add('active');
+        });
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+        }
+
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+        // Close when clicking outside the modal dialog content
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        // Form Submission
+        modalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            modalError.style.display = 'none';
+            modalError.textContent = '';
+
+            const name = document.getElementById('modal_vendor_name').value.trim();
+            const code = document.getElementById('modal_vendor_code').value.trim();
+            const company = document.getElementById('modal_vendor_company').value.trim();
+            const phone = document.getElementById('modal_vendor_phone').value.trim();
+            const email = document.getElementById('modal_vendor_email').value.trim();
+            const city = document.getElementById('modal_vendor_city').value.trim();
+
+            if (!name || !code) {
+                modalError.textContent = 'Name and Code are required.';
+                modalError.style.display = 'block';
+                return;
+            }
+
+            // Get CSRF Token
+            const csrfTokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
+            const csrfToken = csrfTokenInput ? csrfTokenInput.value : '';
+
+            // Send AJAX POST request
+            fetch('/contacts/ajax-add-vendor/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({
+                    name: name,
+                    code: code,
+                    company: company,
+                    phone: phone,
+                    email: email,
+                    city: city
+                })
+            })
+            .then(response => {
+                return response.json().then(data => {
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Server error occurred.');
+                    }
+                    return data;
+                });
+            })
+            .then(data => {
+                if (data.success && data.vendor) {
+                    // Create new option in dropdown select and mark it active
+                    const newOpt = new Option(data.vendor.display, data.vendor.code, true, true);
+                    vendorSelect.add(newOpt);
+                    // Select it
+                    vendorSelect.value = data.vendor.code;
+                    // Trigger change event just in case other listener relies on it
+                    vendorSelect.dispatchEvent(new Event('change'));
+                    closeModal();
+                } else {
+                    throw new Error(data.error || 'Failed to save vendor.');
+                }
+            })
+            .catch(error => {
+                modalError.textContent = error.message;
+                modalError.style.display = 'block';
+            });
+        });
     }
 });
 </script>

@@ -45,3 +45,52 @@ def contact_create(request):
         'next_url': next_url,
         'prefill_type': prefill_type,
     })
+
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+import json
+
+@login_required
+@csrf_exempt
+@require_POST
+def ajax_create_vendor(request):
+    try:
+        data = json.loads(request.body)
+        name = data.get('name', '').strip()
+        code = data.get('code', '').strip()
+        company = data.get('company', '').strip()
+        phone = data.get('phone', '').strip()
+        email = data.get('email', '').strip()
+        city = data.get('city', '').strip()
+        
+        if not name or not code:
+            return JsonResponse({'success': False, 'error': 'Name and Code are required.'}, status=400)
+            
+        # Check if code already exists
+        if Contact.objects.filter(code=code).exists():
+            return JsonResponse({'success': False, 'error': f'A contact with code "{code}" already exists.'}, status=400)
+            
+        contact = Contact.objects.create(
+            name=name,
+            code=code,
+            company=company,
+            phone=phone,
+            email=email,
+            city=city,
+            contact_type='Vendor',
+            status='Active'
+        )
+        return JsonResponse({
+            'success': True,
+            'vendor': {
+                'id': contact.id,
+                'code': contact.code,
+                'name': contact.name,
+                'company': contact.company,
+                'display': f"{contact.name} ({contact.company or 'Vendor'})"
+            }
+        })
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)

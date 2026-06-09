@@ -9,6 +9,7 @@ class Diamond(models.Model):
         ('Non-Certi', 'Non-Certi'),
         ('On Memo', 'On Memo'),
         ('Sold', 'Sold'),
+        ('Hold', 'Hold'),
     ]
     
     # 2. Status (db column availability)
