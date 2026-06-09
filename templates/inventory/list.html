@@ -185,6 +185,12 @@
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
     }
+    
+    /* Dropdown Item buttons style */
+    .dropdown-item-btn:hover {
+        background: #f8fafc;
+        color: #3b82f6 !important;
+    }
 </style>
 {% endblock %}
 
@@ -300,9 +306,20 @@
                 </div>
             </div>
             
-            <button class="btn btn-secondary" id="bulk-import-btn" style="padding: 8px 14px; font-size: 0.85rem;">
-                <i class="fa-solid fa-file-import"></i> Bulk Import
-            </button>
+            <!-- Bulk Import Dropdown -->
+            <div class="dropdown" style="position: relative;">
+                <button class="btn btn-secondary" type="button" id="import-dropdown-btn" style="padding: 8px 14px; font-size: 0.85rem;">
+                    <i class="fa-solid fa-file-import"></i> Bulk Import <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; margin-left: 4px;"></i>
+                </button>
+                <div class="dropdown-menu" id="import-dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 170px; z-index: 1050; padding: 6px 0; margin-top: 8px;">
+                    <button class="dropdown-item-btn" id="bulk-import-btn" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; font-size: 0.85rem; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.15s ease;">
+                        <i class="fa-solid fa-cloud-arrow-up" style="color: var(--accent-blue-mid); width: 16px;"></i> Import Stock
+                    </button>
+                    <button class="dropdown-item-btn" id="bulk-import-history-btn" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; font-size: 0.85rem; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.15s ease;">
+                        <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-blue-mid); width: 16px;"></i> View History
+                    </button>
+                </div>
+            </div>
             
             <button class="btn btn-primary" onclick="location.href='{% url 'inventory:create' %}'" style="padding: 8px 14px; font-size: 0.85rem;">
                 <i class="fa-solid fa-plus"></i> Add Single Diamond
@@ -361,6 +378,7 @@
 </div>
 
 {% include 'inventory/bulk_import_modal.html' %}
+{% include 'inventory/bulk_import_history_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
@@ -372,14 +390,42 @@ document.addEventListener('DOMContentLoaded', function() {
     const colToggleBtn = document.getElementById('col-toggle-btn');
     const colToggleMenu = document.getElementById('col-toggle-menu');
     
+    // Import dropdown elements
+    const importDropdownBtn = document.getElementById('import-dropdown-btn');
+    const importDropdownMenu = document.getElementById('import-dropdown-menu');
+    
     colToggleBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         colToggleMenu.style.display = colToggleMenu.style.display === 'none' ? 'block' : 'none';
+        if (importDropdownMenu) {
+            importDropdownMenu.style.display = 'none';
+        }
     });
     
+    if (importDropdownBtn && importDropdownMenu) {
+        importDropdownBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            importDropdownMenu.style.display = importDropdownMenu.style.display === 'none' ? 'block' : 'none';
+            if (colToggleMenu) {
+                colToggleMenu.style.display = 'none';
+            }
+        });
+
+        // Hide import dropdown on click of dropdown items
+        const dropdownItemBtns = importDropdownMenu.querySelectorAll('.dropdown-item-btn');
+        dropdownItemBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                importDropdownMenu.style.display = 'none';
+            });
+        });
+    }
+    
     document.addEventListener('click', function(e) {
-        if (!colToggleMenu.contains(e.target) && e.target !== colToggleBtn) {
+        if (colToggleMenu && !colToggleMenu.contains(e.target) && e.target !== colToggleBtn) {
             colToggleMenu.style.display = 'none';
+        }
+        if (importDropdownMenu && !importDropdownMenu.contains(e.target) && e.target !== importDropdownBtn) {
+            importDropdownMenu.style.display = 'none';
         }
     });
 
@@ -778,6 +824,87 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         return cookieValue;
+    }
+
+    // ----------------------------------------------------
+    // 5b. Bulk Import History Modal Logic
+    // ----------------------------------------------------
+    const bulkImportHistoryBtn = document.getElementById('bulk-import-history-btn');
+    const importHistoryModal = document.getElementById('bulk-import-history-modal');
+    const closeImportHistoryModalBtn = document.getElementById('close-import-history-modal-btn');
+    const closeHistoryFooterBtn = document.getElementById('close-history-footer-btn');
+    const historyLoadingIndicator = document.getElementById('history-loading-indicator');
+    const historyEmptyMessage = document.getElementById('history-empty-message');
+    const historyTableWrapper = document.getElementById('history-table-wrapper');
+    const historyTableTbody = document.getElementById('history-table-tbody');
+
+    if (bulkImportHistoryBtn) {
+        bulkImportHistoryBtn.addEventListener('click', function() {
+            openHistoryModal();
+        });
+    }
+
+    function openHistoryModal() {
+        importHistoryModal.style.display = 'flex';
+        setTimeout(() => {
+            importHistoryModal.classList.add('active');
+        }, 10);
+        
+        fetchHistoryLogs();
+    }
+
+    function closeHistoryModal() {
+        importHistoryModal.classList.remove('active');
+        setTimeout(() => {
+            importHistoryModal.style.display = 'none';
+        }, 300);
+    }
+
+    if (closeImportHistoryModalBtn) closeImportHistoryModalBtn.addEventListener('click', closeHistoryModal);
+    if (closeHistoryFooterBtn) closeHistoryFooterBtn.addEventListener('click', closeHistoryModal);
+
+    function fetchHistoryLogs() {
+        historyLoadingIndicator.style.display = 'block';
+        historyEmptyMessage.style.display = 'none';
+        historyTableWrapper.style.display = 'none';
+        historyTableTbody.innerHTML = '';
+
+        fetch("/inventory/bulk-import/history/")
+            .then(response => response.json())
+            .then(data => {
+                historyLoadingIndicator.style.display = 'none';
+                if (data.success && data.history.length > 0) {
+                    data.history.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td style="padding: 10px 12px; font-weight: 500; border-bottom: 1px solid var(--border-color);">${item.timestamp}</td>
+                            <td style="padding: 10px 12px; border-bottom: 1px solid var(--border-color);"><strong style="color: var(--accent-blue-mid);">${item.vendor_name}</strong> <span style="font-size: 0.75rem; color: var(--text-secondary);">(${item.vendor_code})</span></td>
+                            <td style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); word-break: break-all;">${item.filename}</td>
+                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-emerald); border-bottom: 1px solid var(--border-color);">${item.inserted}</td>
+                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-blue-mid); border-bottom: 1px solid var(--border-color);">${item.updated}</td>
+                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-rose); border-bottom: 1px solid var(--border-color);">${item.deleted}</td>
+                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-amber); border-bottom: 1px solid var(--border-color);">${item.skipped}</td>
+                            <td style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">${item.username}</td>
+                        `;
+                        historyTableTbody.appendChild(tr);
+                    });
+                    historyTableWrapper.style.display = 'block';
+                } else {
+                    historyEmptyMessage.style.display = 'block';
+                }
+            })
+            .catch(err => {
+                console.error("Error loading import history:", err);
+                historyLoadingIndicator.style.display = 'none';
+                historyTableTbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 20px; color: var(--accent-rose); font-weight: 600;">
+                            <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> Error loading history logs. Please try again.
+                        </td>
+                    </tr>
+                `;
+                historyTableWrapper.style.display = 'block';
+            });
     }
 
     // ----------------------------------------------------

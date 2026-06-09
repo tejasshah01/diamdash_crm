@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Diamond, ShapeImage
+from .models import Diamond, ShapeImage, BulkImportHistory
 
 @admin.register(Diamond)
 class DiamondAdmin(admin.ModelAdmin):
@@ -11,3 +11,10 @@ class DiamondAdmin(admin.ModelAdmin):
 class ShapeImageAdmin(admin.ModelAdmin):
     list_display = ('shape', 'image_url', 'created_at')
     search_fields = ('shape',)
+
+@admin.register(BulkImportHistory)
+class BulkImportHistoryAdmin(admin.ModelAdmin):
+    list_display = ('vendor', 'timestamp', 'filename', 'inserted_count', 'updated_count', 'deleted_count', 'imported_count', 'user')
+    list_filter = ('vendor', 'timestamp', 'user')
+    search_fields = ('filename', 'vendor__name', 'vendor__code')
+

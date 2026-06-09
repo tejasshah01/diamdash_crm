@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 from contacts.models import Contact
 
 class Diamond(models.Model):
@@ -144,3 +145,21 @@ class ShapeImage(models.Model):
 
     def __str__(self):
         return self.shape
+
+class BulkImportHistory(models.Model):
+    vendor = models.ForeignKey(Contact, db_column='vendor_id', to_field='code', on_delete=models.SET_NULL, null=True, blank=True, db_constraint=False)
+    timestamp = models.DateTimeField(auto_now_add=True)
+    filename = models.CharField(max_length=255)
+    inserted_count = models.IntegerField(default=0)
+    updated_count = models.IntegerField(default=0)
+    deleted_count = models.IntegerField(default=0)
+    skipped_count = models.IntegerField(default=0)
+    imported_count = models.IntegerField(default=0)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        db_table = 'bulk_import_history'
+        ordering = ['-timestamp', '-id']
+
+    def __str__(self):
+        return f"{self.vendor.name if self.vendor else 'Unknown'} - {self.timestamp.strftime('%Y-%m-%d %H:%M')}"

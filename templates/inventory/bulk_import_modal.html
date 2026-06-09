@@ -24,6 +24,12 @@
                         <option value="">Loading vendors...</option>
                     </select>
                     <span class="field-hint">All imported diamonds will be associated with this vendor.</span>
+
+                    <!-- Real-time Last Upload Metadata Display -->
+                    <div id="vendor-last-import-info" style="display: none; margin-top: 10px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.8rem; background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-secondary);">
+                        <i class="fa-solid fa-clock-rotate-left" style="margin-right: 6px; color: var(--accent-blue-mid);"></i>
+                        <span id="last-import-text">Loading last upload details...</span>
+                    </div>
                 </div>
                 
                 <!-- File Upload Dropzone -->
@@ -590,6 +596,11 @@ document.addEventListener('DOMContentLoaded', function() {
         statSkipped.textContent = '0';
         skippedDetailsSection.style.display = 'none';
         skippedRowsTbody.innerHTML = '';
+        
+        const vendorLastImportInfo = document.getElementById('vendor-last-import-info');
+        if (vendorLastImportInfo) {
+            vendorLastImportInfo.style.display = 'none';
+        }
     }
 
     // Fetch Vendors dynamically from the BulkImport GET API endpoint
@@ -693,7 +704,45 @@ document.addEventListener('DOMContentLoaded', function() {
         validateForm();
     });
 
-    vendorSelect.addEventListener('change', validateForm);
+    const vendorLastImportInfo = document.getElementById('vendor-last-import-info');
+    const lastImportText = document.getElementById('last-import-text');
+
+    vendorSelect.addEventListener('change', function() {
+        validateForm();
+        fetchLastImportInfo(this.value);
+    });
+
+    function fetchLastImportInfo(vendorCode) {
+        if (!vendorCode) {
+            if (vendorLastImportInfo) {
+                vendorLastImportInfo.style.display = 'none';
+            }
+            return;
+        }
+        
+        if (vendorLastImportInfo && lastImportText) {
+            vendorLastImportInfo.style.display = 'block';
+            lastImportText.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right: 6px;"></i> Loading last upload details...';
+            
+            fetch("{% url 'inventory:bulk_import' %}?vendor_code=" + encodeURIComponent(vendorCode))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.has_history) {
+                            lastImportText.innerHTML = `For this vendor, last uploaded data was on <strong>${data.timestamp}</strong> (${data.filename})`;
+                        } else {
+                            lastImportText.innerHTML = `No previous bulk imports found for this vendor.`;
+                        }
+                    } else {
+                        lastImportText.innerHTML = `Unable to fetch upload history.`;
+                    }
+                })
+                .catch(err => {
+                    console.error("Error fetching vendor last import:", err);
+                    lastImportText.innerHTML = `Error checking upload history.`;
+                });
+        }
+    }
 
     function validateForm() {
         const hasVendor = vendorSelect.value !== '';

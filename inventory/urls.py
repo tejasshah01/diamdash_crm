@@ -9,4 +9,5 @@ urlpatterns = [
     path('add/', views.DiamondCreateView.as_view(), name='create'),
     path('update-price/', views.UpdatePriceView.as_view(), name='update_price'),
     path('bulk-import/', views_bulk.BulkImportView.as_view(), name='bulk_import'),
+    path('bulk-import/history/', views_bulk.BulkImportHistoryView.as_view(), name='bulk_import_history'),
 ]
