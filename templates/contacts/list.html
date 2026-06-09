@@ -8,7 +8,7 @@
 <div class="glass-panel" style="margin-bottom: 24px;">
     <div class="panel-header">
         <span class="panel-title">Manage Contacts</span>
-        <button class="btn btn-primary" onclick="location.href='{% url 'contacts:create' %}'">
+        <button class="btn btn-primary" onclick="location.href='{% url 'contacts:create' %}{% if selected_type %}?type={{ selected_type }}{% endif %}'">
             <i class="fa-solid fa-user-plus"></i> Add New Contact
         </button>
     </div>

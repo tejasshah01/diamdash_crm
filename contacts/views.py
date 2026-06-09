@@ -22,12 +22,26 @@ def contacts_list(request):
 
 @login_required
 def contact_create(request):
+    # Support ?next= and ?type= query params
+    next_url = request.GET.get('next', request.POST.get('next', ''))
+    prefill_type = request.GET.get('type', request.POST.get('prefill_type', ''))
+
     if request.method == 'POST':
         form = ContactForm(request.POST)
         if form.is_valid():
             form.save()
+            if next_url:
+                return redirect(next_url)
             return redirect('contacts:list')
     else:
-        form = ContactForm()
-    return render(request, 'contacts/contact_form.html', {'form': form})
+        # Pre-fill contact_type from ?type= query param
+        initial = {}
+        if prefill_type:
+            initial['contact_type'] = prefill_type
+        form = ContactForm(initial=initial)
 
+    return render(request, 'contacts/contact_form.html', {
+        'form': form,
+        'next_url': next_url,
+        'prefill_type': prefill_type,
+    })

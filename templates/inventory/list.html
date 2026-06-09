@@ -32,10 +32,43 @@
             position: static !important;
             box-shadow: var(--shadow-soft) !important;
             margin-bottom: 0 !important;
-            flex-shrink: 0;
+            height: 40% !important;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: height 0.2s ease-in-out;
         }
-        .glass-panel:last-of-type {
+        .sticky-filters.collapsed {
+            height: auto !important;
+        }
+        .sticky-filters.collapsed #filter-form {
+            display: none !important;
+        }
+        .sticky-filters.collapsed + .table-list-panel {
+            height: calc(100% - 76px) !important;
+        }
+        #filter-form {
             flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        /* Custom scrollbar for premium aesthetics */
+        #filter-form::-webkit-scrollbar {
+            width: 6px;
+        }
+        #filter-form::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        #filter-form::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        #filter-form::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .table-list-panel {
+            height: 56% !important;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -185,74 +218,492 @@
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
     }
+
+    /* Advanced Search Filter Styles */
+    .filter-row-container {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background: #ffffff;
+        border-radius: var(--radius-md);
+        padding: 16px;
+        border: 1px solid var(--border-color);
+    }
+    
+    .filter-group-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px dashed var(--border-color);
+    }
+    
+    .filter-group-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    
+    .filter-label-col {
+        width: 110px;
+        flex-shrink: 0;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        padding-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        user-select: none;
+    }
+    
+    .filter-clear-link {
+        font-size: 0.75rem;
+        color: var(--accent-rose);
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: var(--transition-smooth);
+    }
+    
+    .filter-clear-link:hover {
+        text-decoration: underline;
+    }
+    
+    .filter-content-col {
+        flex-grow: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+    
+    /* Shapes Grid layout */
+    .shapes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    
+    .shape-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 8px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        user-select: none;
+        height: 84px;
+    }
+    
+    .shape-card img {
+        height: 44px;
+        width: 44px;
+        object-fit: contain;
+        transition: var(--transition-smooth);
+        filter: opacity(0.85);
+    }
+    
+    .shape-card span {
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
+        text-align: center;
+    }
+    
+    .shape-card:hover {
+        border-color: var(--accent-cyan);
+        background: hsla(203, 76%, 50%, 0.01);
+    }
+    
+    .shape-card:hover img {
+        filter: opacity(0.95);
+    }
+    
+    .shape-card.active {
+        background: var(--accent-cyan-glow);
+        border-color: var(--accent-blue-mid);
+    }
+    
+    .shape-card.active img {
+        filter: opacity(1.0);
+    }
+    
+    .shape-card.active span {
+        color: var(--accent-blue-deep);
+        font-weight: 700;
+    }
+    
+    /* Toggle filter buttons styling */
+    .filter-btn-toggle {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 6px 12px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        font-family: var(--font-secondary);
+        user-select: none;
+        text-align: center;
+        min-width: 44px;
+    }
+    
+    .filter-btn-toggle:hover {
+        border-color: var(--accent-cyan);
+        background: hsla(203, 76%, 50%, 0.02);
+    }
+    
+    .filter-btn-toggle.active {
+        background: var(--accent-cyan-glow);
+        border-color: var(--accent-blue-mid);
+        color: var(--accent-blue-deep);
+        font-weight: 600;
+    }
+    
+    /* Carat Range styling */
+    .carat-inputs-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 8px;
+    }
+    
+    .carat-input {
+        width: 80px;
+        padding: 6px 10px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        font-size: 0.8rem;
+        font-family: var(--font-secondary);
+        color: var(--text-primary);
+        outline: none;
+        transition: var(--transition-smooth);
+    }
+    
+    .carat-input:focus {
+        border-color: var(--accent-blue-mid);
+    }
+    
+    .carat-divider {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+    }
+
+    /* Premium Quick Carat buttons styling */
+    .carat-quick-btn {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 5px 10px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        font-family: var(--font-secondary);
+        user-select: none;
+        text-align: center;
+    }
+    
+    .carat-quick-btn:hover {
+        border-color: var(--accent-cyan);
+        background: hsla(203, 76%, 50%, 0.02);
+    }
+    
+    .carat-quick-btn.active {
+        background: var(--accent-cyan-glow);
+        border-color: var(--accent-blue-mid);
+        color: var(--accent-blue-deep);
+        font-weight: 600;
+    }
+
+    /* Collapsed active filters styling */
+    .sticky-filters.collapsed #filter-form {
+        display: none !important;
+    }
+
+    .active-filters-summary {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-left: 16px;
+    }
+
+    .filter-pill {
+        background: var(--accent-cyan-glow);
+        color: var(--accent-blue-deep);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <!-- Inventory Filters Panel - Sticky -->
-<div class="glass-panel sticky-filters" style="margin-bottom: 24px; padding: 16px;">
-    <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 8px;">
-        <span class="panel-title" style="font-size: 1.1rem;"><i class="fa-solid fa-sliders"></i> Filter Stock</span>
+<div class="glass-panel sticky-filters {% if has_active_filters %}collapsed{% endif %}" id="filters-card" style="margin-bottom: 24px; padding: 16px;">
+    <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="panel-title" style="font-size: 1.1rem; margin-bottom: 0;"><i class="fa-solid fa-sliders"></i> Filter Stock</span>
+            
+            <!-- Active Filters Summary (Visible when collapsed) -->
+            <div class="active-filters-summary" id="filters-summary" style="display: {% if has_active_filters %}flex{% else %}none{% endif %}; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-left: 12px;">Active:</span>
+                {% if search_query %}
+                    <span class="filter-pill">Search: "{{ search_query }}"</span>
+                {% endif %}
+                {% if selected_shapes %}
+                    <span class="filter-pill">Shapes: {{ selected_shapes|join:", " }}</span>
+                {% endif %}
+                {% if selected_colors and 'ALL' not in selected_colors %}
+                    <span class="filter-pill">Colors: {{ selected_colors|join:", " }}</span>
+                {% endif %}
+                {% if selected_clarities and 'ALL' not in selected_clarities %}
+                    <span class="filter-pill">Clarities: {{ selected_clarities|join:", " }}</span>
+                {% endif %}
+                {% if selected_labs and 'ALL' not in selected_labs %}
+                    <span class="filter-pill">Labs: {{ selected_labs|join:", " }}</span>
+                {% endif %}
+                {% if carat_min or carat_max %}
+                    <span class="filter-pill">Carats: {{ carat_min|default:"0" }} - {{ carat_max|default:"5+" }}</span>
+                {% endif %}
+                {% if selected_availability %}
+                    <span class="filter-pill">Status: {{ selected_availability }}</span>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Toggle Expand/Collapse Button -->
+        <button type="button" class="btn btn-secondary" id="toggle-filters-btn" style="padding: 4px 10px; font-size: 0.78rem; display: flex; align-items: center; gap: 6px; height: 28px; border-radius: 6px; cursor: pointer; user-select: none;">
+            <span id="toggle-btn-text">{% if has_active_filters %}Expand Filters{% else %}Collapse Filters{% endif %}</span>
+            <i class="fa-solid {% if has_active_filters %}fa-chevron-down{% else %}fa-chevron-up{% endif %}" id="toggle-btn-icon"></i>
+        </button>
     </div>
-    <form method="GET" action="" style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="form-row" style="margin-bottom: 0;">
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Search</label>
-                <input type="text" name="search" value="{{ search_query }}" placeholder="Stock ID or Cert No..." class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+    
+    <form id="filter-form" method="GET" action="" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Hidden input containers wrapped in display: none to prevent blank flex spaces -->
+        <div style="display: none;">
+            <div id="hidden-shapes-container">
+                {% for s in selected_shapes %}
+                    <input type="hidden" name="shape" value="{{ s }}">
+                {% endfor %}
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Shape</label>
-                <select name="shape" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <option value="">All Shapes</option>
-                    {% for s in shapes %}
-                        <option value="{{ s }}" {% if selected_shape == s %}selected{% endif %}>{{ s }}</option>
-                    {% endfor %}
-                </select>
+            <div id="hidden-colors-container">
+                {% for c in selected_colors %}
+                    <input type="hidden" name="color" value="{{ c }}">
+                {% endfor %}
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Carat Range</label>
-                <div style="display: flex; gap: 8px;">
-                    <input type="number" step="0.01" name="carat_min" value="{{ carat_min }}" placeholder="Min" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <input type="number" step="0.01" name="carat_max" value="{{ carat_max }}" placeholder="Max" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+            <div id="hidden-clarities-container">
+                {% for cl in selected_clarities %}
+                    <input type="hidden" name="clarity" value="{{ cl }}">
+                {% endfor %}
+            </div>
+            <div id="hidden-labs-container">
+                {% for l in selected_labs %}
+                    <input type="hidden" name="lab" value="{{ l }}">
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="filter-row-container">
+            <!-- 1. Search Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Search</span>
+                    <a href="#" id="clear-search" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <input type="text" id="search-input" name="search" value="{{ search_query }}" placeholder="Enter Search - Enter Stock Id/Certificate No..." class="form-control" style="max-width: 440px; padding: 8px 14px; font-size: 0.88rem;">
                 </div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Color</label>
-                <select name="color" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <option value="">All Colors</option>
+
+            <!-- 2. Shape Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Shape</span>
+                    <a href="#" id="clear-shapes" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <div class="shapes-grid">
+                        {% for s in shapes %}
+                            <div class="shape-card {% if s in selected_shapes %}active{% endif %}" data-value="{{ s }}">
+                                {% if s == 'Round' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300106/Round.png" alt="Round">
+                                {% elif s == 'Oval' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970177200/Oval.png" alt="Oval">
+                                {% elif s == 'Pear' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970204961/Pear.png" alt="Pear">
+                                {% elif s == 'Emerald' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969954338/Emerald.png" alt="Emerald">
+                                {% elif s == 'Princess' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970259646/Princess.png" alt="Princess">
+                                {% elif s == 'Radiant' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300228/Radiant.png" alt="Radiant">
+                                {% elif s == 'Marquise' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970112831/Marquise.png" alt="Marquise">
+                                {% elif s == 'Asscher' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969869459/Asscher.png" alt="Asscher">
+                                {% elif s == 'Heart' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970011411/Heart.png" alt="Heart">
+                                {% elif s == 'Trilliant' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300197/Trillion.png" alt="Trilliant">
+                                {% elif s == 'Triangular' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300197/Trillion.png" alt="Triangular">
+                                {% elif s == 'Trillion' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300197/Trillion.png" alt="Trillion">
+                                {% elif s == 'Baguette' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969931673/Baguette.png" alt="Baguette">
+                                {% elif s == 'Trapezoid' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970299927/Triangular.png" alt="Trapezoid">
+                                {% elif s == 'European Cut' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969973060/European_cut.png" alt="European Cut">
+                                {% elif s == 'Half Moon' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969992208/Half_Moon.png" alt="Half Moon">
+                                {% elif s == 'Hexagonal' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970036319/hexagonal.png" alt="Hexagonal">
+                                {% elif s == 'Kite' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970063390/kite.png" alt="Kite">
+                                {% elif s == 'Long Cushion' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1777486270184/Long_cusion.png" alt="Long Cushion">
+                                {% elif s == 'Octagonal' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970134632/Octagonal.png" alt="Octagonal">
+                                {% elif s == 'Old Miner' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970156993/Olde_Miner.png" alt="Old Miner">
+                                {% elif s == 'Pentagonal' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970232580/pentagonal.png" alt="Pentagonal">
+                                {% elif s == 'Rose' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300276/Rose.png" alt="Rose">
+                                {% elif s == 'Square Cushion' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300041/Square_cusion.png" alt="Square Cushion">
+                                {% elif s == 'Square Emerald' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300258/Square_Emerald.png" alt="Square Emerald">
+                                {% elif s == 'Square Radiant' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300192/Square_Radiant.png" alt="Square Radiant">
+                                {% elif s == 'Star' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300080/star.png" alt="Star">
+                                {% elif s == 'Tapered Baguette' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300278/Tapered_Baguette.png" alt="Tapered Baguette">
+                                {% else %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970063390/kite.png" alt="Other">
+                                {% endif %}
+                                <span>{{ s }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Carat Range Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Carat Range</span>
+                    <a href="#" id="clear-carat" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col" style="gap: 6px;">
+                    <div class="carat-inputs-wrapper">
+                        <input type="number" step="0.01" id="carat-min-input" name="carat_min" value="{{ carat_min }}" placeholder="From" class="carat-input">
+                        <span class="carat-divider">-</span>
+                        <input type="number" step="0.01" id="carat-max-input" name="carat_max" value="{{ carat_max }}" placeholder="To" class="carat-input">
+                    </div>
+                    
+                    <!-- Quick Carat Range Selectors -->
+                    <button type="button" class="carat-quick-btn" data-min="0.10" data-max="0.29">0.10 - 0.29</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.30" data-max="0.39">0.30 - 0.39</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.40" data-max="0.49">0.40 - 0.49</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.50" data-max="0.59">0.50 - 0.59</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.60" data-max="0.69">0.60 - 0.69</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.70" data-max="0.79">0.70 - 0.79</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.80" data-max="0.89">0.80 - 0.89</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.90" data-max="0.99">0.90 - 0.99</button>
+                    <button type="button" class="carat-quick-btn" data-min="1.00" data-max="2.00">1.00 - 2.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="2.00" data-max="3.00">2.00 - 3.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="3.00" data-max="4.00">3.00 - 4.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="4.00" data-max="5.00">4.00 - 5.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="5.00" data-max="">5.00+</button>
+                </div>
+            </div>
+
+            <!-- 4. Color Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Color</span>
+                    <a href="#" id="clear-color" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle color-btn {% if not selected_colors or 'ALL' in selected_colors %}active{% endif %}" data-value="ALL">ALL</button>
                     {% for c in colors %}
-                        <option value="{{ c }}" {% if selected_color == c %}selected{% endif %}>{{ c }}</option>
+                        <button type="button" class="filter-btn-toggle color-btn {% if c in selected_colors %}active{% endif %}" data-value="{{ c }}">{{ c }}</button>
                     {% endfor %}
-                </select>
+                </div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Clarity</label>
-                <select name="clarity" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <option value="">All Clarities</option>
+
+            <!-- 5. Clarity Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Clarity</span>
+                    <a href="#" id="clear-clarity" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle clarity-btn {% if not selected_clarities or 'ALL' in selected_clarities %}active{% endif %}" data-value="ALL">ALL</button>
                     {% for cl in clarities %}
-                        <option value="{{ cl }}" {% if selected_clarity == cl %}selected{% endif %}>{{ cl }}</option>
+                        <button type="button" class="filter-btn-toggle clarity-btn {% if cl in selected_clarities %}active{% endif %}" data-value="{{ cl }}">{{ cl }}</button>
                     {% endfor %}
-                </select>
+                </div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Availability</label>
-                <select name="availability" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+
+            <!-- 6. Lab Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Lab</span>
+                    <a href="#" id="clear-lab" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle lab-btn {% if not selected_labs or 'ALL' in selected_labs %}active{% endif %}" data-value="ALL">ALL</button>
+                    {% for l in labs %}
+                        <button type="button" class="filter-btn-toggle lab-btn {% if l in selected_labs %}active{% endif %}" data-value="{{ l }}">{{ l }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <!-- Preserve Availability Dropdown (highly useful fallback) -->
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <label class="form-label" style="font-size: 0.78rem; font-weight: 600; margin-bottom: 0;">Availability:</label>
+                <select name="availability" class="form-control" style="padding: 6px 12px; font-size: 0.8rem; width: 140px; height: 32px;">
                     <option value="">All Statuses</option>
                     {% for av in availabilities %}
                         <option value="{{ av }}" {% if selected_availability == av %}selected{% endif %}>{{ av }}</option>
                     {% endfor %}
                 </select>
             </div>
-        </div>
-        <div style="display: flex; justify-content: flex-end; gap: 8px;">
-            <a href="{% url 'inventory:list' %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Clear Filters</a>
-            <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;"><i class="fa-solid fa-search"></i> Search Stock</button>
+
+            <!-- Action buttons -->
+            <div style="display: flex; gap: 8px;">
+                <a href="{% url 'inventory:list' %}" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.85rem; height: 32px; display: inline-flex; align-items: center;">Reset All Filters</a>
+                <button type="submit" class="btn btn-primary" style="padding: 6px 14px; font-size: 0.85rem; height: 32px; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-search"></i> Search Stock</button>
+            </div>
         </div>
     </form>
 </div>
 
 <!-- Diamonds Table & Settings -->
-<div class="glass-panel">
+<div class="glass-panel table-list-panel">
     <div class="panel-header" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
         <span class="panel-title">Stock List</span>
         
@@ -366,6 +817,35 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // ----------------------------------------------------
+    // 0. Collapsible Filters Controller
+    // ----------------------------------------------------
+    const toggleFiltersBtn = document.getElementById('toggle-filters-btn');
+    const filtersCard = document.getElementById('filters-card');
+    const filtersSummary = document.getElementById('filters-summary');
+    const toggleBtnText = document.getElementById('toggle-btn-text');
+    const toggleBtnIcon = document.getElementById('toggle-btn-icon');
+
+    if (toggleFiltersBtn && filtersCard) {
+        toggleFiltersBtn.addEventListener('click', function() {
+            const isCollapsed = filtersCard.classList.contains('collapsed');
+            
+            if (isCollapsed) {
+                // Expand
+                filtersCard.classList.remove('collapsed');
+                toggleBtnText.textContent = 'Collapse Filters';
+                toggleBtnIcon.className = 'fa-solid fa-chevron-up';
+                if (filtersSummary) filtersSummary.style.display = 'none';
+            } else {
+                // Collapse
+                filtersCard.classList.add('collapsed');
+                toggleBtnText.textContent = 'Expand Filters';
+                toggleBtnIcon.className = 'fa-solid fa-chevron-down';
+                if (filtersSummary) filtersSummary.style.display = 'flex';
+            }
+        });
+    }
+
     // ----------------------------------------------------
     // 1. Columns Settings Dropdown Toggle
     // ----------------------------------------------------
@@ -778,6 +1258,193 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         return cookieValue;
+    }
+
+    // ----------------------------------------------------
+    // 5.5. Advanced Filters State Sync
+    // ----------------------------------------------------
+    function syncHiddenInputs(selector, containerId, paramName) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+        document.querySelectorAll(selector).forEach(elem => {
+            const value = elem.getAttribute('data-value');
+            if (value && value !== 'ALL') {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = paramName;
+                input.value = value;
+                container.appendChild(input);
+            }
+        });
+    }
+
+    // Toggle shapes selection
+    document.querySelectorAll('.shape-card').forEach(card => {
+        card.addEventListener('click', function() {
+            this.classList.toggle('active');
+            syncHiddenInputs('.shape-card.active', 'hidden-shapes-container', 'shape');
+        });
+    });
+
+    // Toggle color buttons
+    document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.color-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.color-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.color-btn.active:not([data-value="ALL"])', 'hidden-colors-container', 'color');
+        });
+    });
+
+    // Toggle clarity buttons
+    document.querySelectorAll('.clarity-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.clarity-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.clarity-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.clarity-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.clarity-btn.active:not([data-value="ALL"])', 'hidden-clarities-container', 'clarity');
+        });
+    });
+
+    // Toggle lab buttons
+    document.querySelectorAll('.lab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.lab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.lab-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.lab-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.lab-btn.active:not([data-value="ALL"])', 'hidden-labs-container', 'lab');
+        });
+    });
+
+    // Quick carat select range
+    document.querySelectorAll('.carat-quick-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const minVal = this.getAttribute('data-min');
+            const maxVal = this.getAttribute('data-max');
+            
+            document.getElementById('carat-min-input').value = minVal;
+            document.getElementById('carat-max-input').value = maxVal;
+            
+            document.querySelectorAll('.carat-quick-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    // Manual typing inside carat inputs resets quick-select active class
+    const caratMinInput = document.getElementById('carat-min-input');
+    const caratMaxInput = document.getElementById('carat-max-input');
+    if (caratMinInput && caratMaxInput) {
+        [caratMinInput, caratMaxInput].forEach(input => {
+            input.addEventListener('input', function() {
+                document.querySelectorAll('.carat-quick-btn').forEach(b => b.classList.remove('active'));
+            });
+        });
+    }
+
+    // Set active carat button at page load if min/max match
+    const minValInit = "{{ carat_min }}";
+    const maxValInit = "{{ carat_max }}";
+    if (minValInit || maxValInit) {
+        document.querySelectorAll('.carat-quick-btn').forEach(btn => {
+            const min = btn.getAttribute('data-min');
+            const max = btn.getAttribute('data-max');
+            if (min === minValInit && max === maxValInit) {
+                btn.classList.add('active');
+            }
+        });
+    }
+
+    // Clear Link handlers
+    const clearSearch = document.getElementById('clear-search');
+    if (clearSearch) {
+        clearSearch.addEventListener('click', function(e) {
+            e.preventDefault();
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.value = '';
+        });
+    }
+
+    const clearShapes = document.getElementById('clear-shapes');
+    if (clearShapes) {
+        clearShapes.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.shape-card').forEach(c => c.classList.remove('active'));
+            syncHiddenInputs('.shape-card.active', 'hidden-shapes-container', 'shape');
+        });
+    }
+
+    const clearCarat = document.getElementById('clear-carat');
+    if (clearCarat) {
+        clearCarat.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (caratMinInput) caratMinInput.value = '';
+            if (caratMaxInput) caratMaxInput.value = '';
+            document.querySelectorAll('.carat-quick-btn').forEach(b => b.classList.remove('active'));
+        });
+    }
+
+    const clearColor = document.getElementById('clear-color');
+    if (clearColor) {
+        clearColor.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.color-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.color-btn.active:not([data-value="ALL"])', 'hidden-colors-container', 'color');
+        });
+    }
+
+    const clearClarity = document.getElementById('clear-clarity');
+    if (clearClarity) {
+        clearClarity.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.clarity-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.clarity-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.clarity-btn.active:not([data-value="ALL"])', 'hidden-clarities-container', 'clarity');
+        });
+    }
+
+    const clearLab = document.getElementById('clear-lab');
+    if (clearLab) {
+        clearLab.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.lab-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.lab-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.lab-btn.active:not([data-value="ALL"])', 'hidden-labs-container', 'lab');
+        });
     }
 
     // ----------------------------------------------------

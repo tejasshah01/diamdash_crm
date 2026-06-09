@@ -8,6 +8,8 @@ urlpatterns = [
     path('memos/', views.memo_list, name='memo_list'),
     path('purchase-memos/', views.purchase_memo_list, name='purchase_memo_list'),
     path('memos/create/', views.memo_create, name='memo_create'),
+    path('memos/api/diamonds/', views.available_diamonds_api, name='available_diamonds_api'),
+    path('memos/<str:memo_id>/preview/', views.memo_pdf_preview, name='memo_pdf_preview'),
     path('memos/<str:memo_id>/return/<int:diamond_id>/', views.memo_return_stone, name='memo_return_stone'),
     path('memos/<str:memo_id>/convert/<int:diamond_id>/', views.memo_convert_to_sale, name='memo_convert_to_sale'),
 
