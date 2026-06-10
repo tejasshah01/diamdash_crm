@@ -712,6 +712,11 @@
                 {% if funnel_customer_id %}
                     <span class="filter-pill">Customer: {{ funnel_customer_name }}</span>
                 {% endif %}
+                {% if funnel_vendor %}
+    <span class="filter-pill">
+        Vendor: {{ funnel_vendor_name }}
+    </span>
+{% endif %}
                 {% if funnel_availability %}
                     <span class="filter-pill">Status: {{ funnel_availability }}</span>
                 {% endif %}
@@ -770,6 +775,7 @@
             </div>
             <input type="hidden" name="funnel_customer" id="hidden-funnel-customer" value="{{ funnel_customer_id|default:'' }}">
             <input type="hidden" name="funnel_availability" id="hidden-funnel-availability" value="{{ funnel_availability|default:'' }}">
+            <input type="hidden" name="funnel_vendor" id="hidden-funnel-vendor" value="{{ funnel_vendor|default:'' }}">
         </div>
 
         <div class="filter-row-container">
@@ -1102,6 +1108,26 @@
                             {% endfor %}
                         </select>
                     </div>
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+    <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-align: left;">
+        Vendor:
+    </label>
+
+    <select id="funnel-vendor-select"
+            class="form-control" style="font-size: 0.8rem; padding: 6px 10px; height: 34px; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm);>
+        <option value="">-- All Vendors --</option>
+
+        {% for vendor in funnel_vendors %}
+            <option value="{{ vendor.code }}"
+                {% if funnel_vendor == vendor.code %}
+                    selected
+                {% endif %}
+            >
+                {{ vendor.name }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
 
                     <!-- Availability Select -->
                     <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -1387,6 +1413,16 @@ document.addEventListener('DOMContentLoaded', function() {
             if (hiddenAvailability && availabilitySelect) {
                 hiddenAvailability.value = availabilitySelect.value;
             }
+
+            const vendorSelect =
+    document.getElementById('funnel-vendor-select');
+
+const hiddenVendor =
+    document.getElementById('hidden-funnel-vendor');
+
+if (hiddenVendor && vendorSelect) {
+    hiddenVendor.value = vendorSelect.value;
+}
             
             // Submit the filter form
             document.getElementById('filter-form').submit();

@@ -23,17 +23,18 @@ SHAPE_MAP = {
     "Oval"             : ["Oval", "OV", "OVL", "Oval Brilliant", "Modified Oval Brilliant", "Oval Modified Brilliant"],
     "Emerald"          : ["Emerald", "EM", "EMR", "Emerald Cut"],
     "Radiant"          : ["Radiant", "RAD", "Radiant Cut", "Cut cornered rectengular modified brilliant"],
-    "Pear"             : ["Pear", "PE", "PS", "Pear Shape"],
-    "Princess"         : ["Princess", "PC", "PR", "Princess Cut"],
-    "Square Cushion"   : ["Sq Cushion", "Square Cushion", "Cushion", "CU", "Cushion Brilliant", "Cushion Cut"],
+    "Pear"             : ["Pear", "PE", "PS", "Pear Shape", "Pear Modified Brilliant", "Pear Modified", "PEAR MODIFIED BRILLIANT", "PEAR MODIFIED"],
+    "Princess"         : ["Princess", "PC", "PR", "Princess Cut", "Princess Modified Cut", "Square Princess", "PRINCESS MODIFIED CUT"],
+    "Cushion"          : ["Cushion", "Cushion Modified Brilliant", "Cushion Modified"],
+    "Square Cushion"   : ["Sq Cushion", "Square Cushion", "CU", "Cushion Brilliant", "Cushion Cut"],
     "Long Cushion"     : ["Long Cushion", "Cushion Long", "L.Cushion", "LC",
                           "Long Cusion", "L Cushion", "CU-L", "CUL", "Cushion L",
                           "Elongated Cushion", "Cush Long"],
-    "Asscher"          : ["Asscher", "ASC", "ASCH", "AS", "ASS", "Asscher Cut", "sq Emerald"],
+    "Asscher"          : ["Asscher", "ASC", "ASCH", "AS", "ASS", "Asscher Cut"],
     "Marquise"         : ["Marquise", "MQ", "MQS", "Marq"],
     "Heart"            : ["Heart", "HT", "HS", "Heart Shape", "Heart Brilliant"],
-    "Sq Emerald"       : ["Sq Emerald", "Square Emerald", "SQEM", "SQ EM"],
-    "Sq Radiant"       : ["Sq Radiant", "Square Radiant", "SQRAD", "SQ RAD", "Sqaure Radiant"],
+    "Square Emerald"   : ["Sq Emerald", "Square Emerald", "SQEM", "SQ EM"],
+    "Square Radiant"   : ["Sq Radiant", "Square Radiant", "SQRAD", "SQ RAD", "Sqaure Radiant"],
     "Half Moon"        : ["Half Moon", "HM", "Half-Moon", "Halfmoon"],
     "Trapezoid"        : ["Trapezoid", "TRAP", "TP"],
     "Pentagonal"       : ["Pentagonal", "Pentagon", "PENT", "PT5"],
@@ -54,11 +55,48 @@ def normalize_shape(raw_shape):
     if not raw_shape:
         return ""
     raw_lower = " ".join(str(raw_shape).strip().lower().split())
+    
+    # Exact/Alias check
     for standard_shape, aliases in SHAPE_MAP.items():
         for alias in aliases:
             alias_lower = " ".join(str(alias).strip().lower().split())
             if alias_lower == raw_lower:
                 return standard_shape
+                
+    # Substring checks (ordered smartly from longest to shortest to prevent false matching)
+    substring_maps = [
+        ("Tapered Baguette", ["tapered baguette", "taper baguette", "taper bag", "tapbag"]),
+        ("Square Emerald", ["square emerald", "sq emerald", "sqem", "sq em"]),
+        ("Square Radiant", ["square radiant", "sq radiant", "sqrad", "sq rad", "sqaure radiant"]),
+        ("Square Cushion", ["square cushion", "sq cushion", "cushion brilliant", "cushion cut"]),
+        ("Long Cushion", ["long cushion", "cushion long", "long cusion", "elongated cushion"]),
+        ("European Cut", ["european cut", "old european", "old euro", "oec"]),
+        ("Old Miner", ["old miner", "old mine"]),
+        ("Half Moon", ["half moon", "halfmoon"]),
+        ("Baguette", ["baguette"]),
+        ("Emerald", ["emerald"]),
+        ("Radiant", ["radiant"]),
+        ("Princess", ["princess"]),
+        ("Cushion", ["cushion"]),
+        ("Trillion", ["trillion", "trillon"]),
+        ("Triangular", ["triangular", "triangle"]),
+        ("Pentagonal", ["pentagonal", "pentagon"]),
+        ("Hexagonal", ["hexagonal", "hexagon"]),
+        ("Octagonal", ["octagonal", "octagon"]),
+        ("Round", ["round", "rbc"]),
+        ("Oval", ["oval", "moval"]),
+        ("Pear", ["pear"]),
+        ("Marquise", ["marquise", "marq"]),
+        ("Heart", ["heart"]),
+        ("Kite", ["kite"]),
+        ("Rose", ["rose"]),
+        ("Trapezoid", ["trapezoid", "trapeze"]),
+    ]
+    for standard_shape, keywords in substring_maps:
+        for keyword in keywords:
+            if keyword in raw_lower:
+                return standard_shape
+                
     return str(raw_shape).strip()
 
 def normalize_color(raw_color):

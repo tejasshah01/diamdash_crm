@@ -5,7 +5,6 @@ from contacts.models import Contact
 class Diamond(models.Model):
     STATUS_CHOICES = [
         ('Available', 'Available'),
-        ('AVAILABLE', 'AVAILABLE'),
         ('Notavailable', 'Notavailable'),
         ('Non-Certi', 'Non-Certi'),
         ('On Memo', 'On Memo'),

@@ -27,6 +27,7 @@ Django==5.0.3
 django-cron==0.6.0
 django-storages==1.14.2
 environ==1.0
+et_xmlfile==2.0.0
 executing==2.2.1
 filelock==3.16.1
 fonttools==4.50.0

@@ -198,13 +198,13 @@ class DiamondDeleteView(LoginRequiredMixin, View):
 SHAPE_MAPPING = {
     'Round': ['Round', 'RBC', 'Round Brilliant', 'R.B.C.', 'ROUND BRILLIANT'],
     'Oval': ['Oval', 'MOVAL', 'MOVAL_BRILLIANT', 'MOVAL BRILLIANT', 'STEP OVAL'],
-    'Pear': ['Pear', 'PEAR BRILLIANT', 'PEAR_BRILLIANT', 'PEAR'],
+    'Pear': ['Pear', 'PEAR BRILLIANT', 'PEAR_BRILLIANT', 'PEAR', 'Pear Modified Brilliant', 'Pear Modified', 'PEAR MODIFIED BRILLIANT', 'PEAR MODIFIED'],
     'Emerald': ['Emerald', 'EMERALD CUT', 'EP.'],
-    'Cushion': ['Cushion', 'Square Cushion', 'Square_cusion', 'Long Cushion', 'CUSHION MODIFIED BRILLIANT', 'CUSHION_MODIFIED_BRILLIANT', 'Long Cushion', 'Long_cusion', 'Square_cusion'],
+    'Cushion': ['Cushion', 'Square Cushion', 'Square_cusion', 'Long Cushion', 'CUSHION MODIFIED BRILLIANT', 'CUSHION_MODIFIED_BRILLIANT', 'Long Cushion', 'Long_cusion', 'Square_cusion', 'Cushion Modified Brilliant', 'Cushion Modified'],
     'Long Cushion': ['Long Cushion', 'Long_cusion', 'Long cusion', 'OLD EUROPEAN LONG CUSHION 2'],
     'Square Cushion': ['Square Cushion', 'Square_cusion', 'Square cusion', 'CUSHION MODIFIED BRILLIANT', 'CUSHION_MODIFIED_BRILLIANT', 'SQUARE CUSHION CUT', 'SQUARE CUSHION MODIFIED BRILLIANT', 'CUSHION MIXED CUT', 'SCC'],
     'Radiant': ['Radiant', 'RADIANT CUT'],
-    'Princess': ['Princess', 'PRINCESS CUT'],
+    'Princess': ['Princess', 'PRINCESS CUT', 'Princess Modified Cut', 'Princess Modified', 'Square Princess', 'PRINCESS MODIFIED CUT'],
     'Marquise': ['Marquise', 'MQRQUISE', 'MARQUISE BRILLIANT'],
     'Asscher': ['Asscher', 'ASSCHER CUT'],
     'Heart': ['Heart', 'HEART BRILLIANT'],
@@ -249,23 +249,24 @@ def apply_diamond_filters(request, queryset):
         for shape in selected_shapes:
             if shape != 'Other' and shape in SHAPE_MAPPING:
                 flat_targets.extend(SHAPE_MAPPING[shape])
+            else:
+                flat_targets.append(shape)
                 
         if flat_targets:
-            shape_queries |= (
-                Q(shape__in=flat_targets) | 
-                Q(shape__in=[t.lower() for t in flat_targets]) | 
-                Q(shape__in=[t.upper() for t in flat_targets])
-            )
+            target_queries = Q()
+            for target in flat_targets:
+                target_queries |= Q(shape__iexact=target)
+            shape_queries |= target_queries
             
         if 'Other' in selected_shapes:
             all_mapped = []
             for val_list in SHAPE_MAPPING.values():
                 all_mapped.extend(val_list)
-            shape_queries |= (
-                ~Q(shape__in=all_mapped) & 
-                ~Q(shape__in=[t.lower() for t in all_mapped]) & 
-                ~Q(shape__in=[t.upper() for t in all_mapped])
-            )
+            
+            other_queries = Q()
+            for val in all_mapped:
+                other_queries &= ~Q(shape__iexact=val)
+            shape_queries |= other_queries
             
         queryset = queryset.filter(shape_queries)
 
@@ -496,6 +497,7 @@ def apply_diamond_filters(request, queryset):
     # Funnel Filter: Customer and transaction-based Availability
     funnel_customer_id = request.GET.get('funnel_customer', '')
     funnel_availability = request.GET.get('funnel_availability', '')
+    funnel_vendor = request.GET.get('funnel_vendor', '')
 
     if funnel_customer_id or funnel_availability:
         if funnel_availability == 'Available':
@@ -503,6 +505,8 @@ def apply_diamond_filters(request, queryset):
         elif funnel_availability == 'On Memo':
             if funnel_customer_id:
                 queryset = queryset.filter(memo_items__memo__contact_id=funnel_customer_id, memo_items__status='Pending')
+
+
             else:
                 queryset = queryset.filter(memo_items__status='Pending')
         elif funnel_availability == 'Invoice (Open invoice)':
@@ -522,6 +526,11 @@ def apply_diamond_filters(request, queryset):
                     Q(invoices__contact_id=funnel_customer_id)
                 )
         queryset = queryset.distinct()
+
+    # Funnel Filter: Vendor
+    funnel_vendor = request.GET.get('funnel_vendor', '')
+    if funnel_vendor:
+        queryset = queryset.filter(vendor_id=funnel_vendor)
 
     # Dynamic Sorting
     sort_by = request.GET.get('sort_by', '')
@@ -627,6 +636,14 @@ class DiamondListView(LoginRequiredMixin, ListView):
         # Sorting State
         context['sort_by'] = self.request.GET.get('sort_by', '')
         context['order'] = self.request.GET.get('order', 'asc')
+        context['funnel_vendors'] = Contact.objects.filter(
+            contact_type='Vendor'
+        ).order_by('name')
+
+        context['funnel_vendor'] = self.request.GET.get(
+            'funnel_vendor',
+            ''
+        )
 
         # Funnel Filter Options
         context['funnel_customers'] = Contact.objects.filter(contact_type='Customer').order_by('name')
@@ -636,6 +653,16 @@ class DiamondListView(LoginRequiredMixin, ListView):
             try:
                 funnel_customer = Contact.objects.get(id=context['funnel_customer_id'])
                 context['funnel_customer_name'] = funnel_customer.name
+            except Contact.DoesNotExist:
+                pass
+
+        if context['funnel_vendor']:
+            try:
+                vendor = Contact.objects.get(
+                    code=context['funnel_vendor']
+                )
+                print('vendor',vendor.name)
+                context['funnel_vendor_name'] = vendor.name
             except Contact.DoesNotExist:
                 pass
 

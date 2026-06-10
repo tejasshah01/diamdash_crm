@@ -276,3 +276,17 @@ class DiamondForm(forms.ModelForm):
         ).order_by('name')
         self.fields['vendor'].empty_label = '-- Select Vendor --'
         self.fields['vendor'].required = False
+
+        # If shape is set on instance, normalize it for display in standard dropdown choices
+        if self.instance and self.instance.pk and self.instance.shape:
+            from .views_bulk import normalize_shape
+            normalized = normalize_shape(self.instance.shape)
+            if normalized:
+                self.initial['shape'] = normalized
+
+    def clean_shape(self):
+        shape = self.cleaned_data.get('shape')
+        if shape:
+            from .views_bulk import normalize_shape
+            return normalize_shape(shape)
+        return shape
