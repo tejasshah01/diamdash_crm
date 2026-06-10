@@ -32,10 +32,43 @@
             position: static !important;
             box-shadow: var(--shadow-soft) !important;
             margin-bottom: 0 !important;
-            flex-shrink: 0;
+            height: 40% !important;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: height 0.2s ease-in-out;
         }
-        .glass-panel:last-of-type {
+        .sticky-filters.collapsed {
+            height: auto !important;
+        }
+        .sticky-filters.collapsed #filter-form {
+            display: none !important;
+        }
+        .sticky-filters.collapsed + .table-list-panel {
+            height: calc(100% - 76px) !important;
+        }
+        #filter-form {
             flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        /* Custom scrollbar for premium aesthetics */
+        #filter-form::-webkit-scrollbar {
+            width: 6px;
+        }
+        #filter-form::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        #filter-form::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        #filter-form::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .table-list-panel {
+            height: 56% !important;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -148,6 +181,122 @@
         outline: none;
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
     }
+
+    /* Column Sorting Styles */
+    .sortable-header {
+        cursor: pointer !important;
+        position: relative;
+        padding-right: 20px !important;
+        user-select: none;
+    }
+    .sortable-header:hover {
+        background: #f1f5f9 !important;
+    }
+    .sort-indicator-icon {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.72rem;
+        color: #94a3b8;
+        transition: all 0.15s ease;
+    }
+    .sortable-header.active-sort-asc .sort-indicator-icon,
+    .sortable-header.active-sort-desc .sort-indicator-icon {
+        color: #2563eb;
+        opacity: 1;
+    }
+    .sort-indicator-icon.placeholder {
+        opacity: 0;
+    }
+    .sortable-header:hover .sort-indicator-icon.placeholder {
+        opacity: 0.6;
+    }
+
+    /* Action Buttons (Edit / Delete) */
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        background: transparent;
+    }
+    .action-btn-edit {
+        color: #3b82f6;
+    }
+    .action-btn-edit:hover {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+    .action-btn-delete {
+        color: #ef4444;
+    }
+    .action-btn-delete:hover {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    /* Delete Confirmation Modal */
+    .delete-modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(3px);
+    }
+    .delete-modal-overlay.active {
+        display: flex;
+    }
+    .delete-modal {
+        background: #fff;
+        border-radius: 16px;
+        padding: 32px;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        text-align: center;
+    }
+    .delete-modal .modal-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #fee2e2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+        font-size: 1.5rem;
+        color: #ef4444;
+    }
+    .delete-modal h3 {
+        margin: 0 0 8px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+    .delete-modal p {
+        margin: 0 0 24px;
+        font-size: 0.9rem;
+        color: #64748b;
+    }
+    .delete-modal .modal-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+    }
+    .delete-modal .modal-actions .btn {
+        min-width: 100px;
+    }
     
     /* Columns drop-down checkbox layout */
     .col-checkbox-item {
@@ -185,87 +334,798 @@
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
     }
+
+    /* Advanced Search Filter Styles */
+    .filter-row-container {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background: #ffffff;
+        border-radius: var(--radius-md);
+        padding: 16px;
+        border: 1px solid var(--border-color);
+    }
     
-    /* Dropdown Item buttons style */
-    .dropdown-item-btn:hover {
-        background: #f8fafc;
-        color: #3b82f6 !important;
+    .filter-group-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px dashed var(--border-color);
+    }
+    
+    .filter-group-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    
+    .filter-label-col {
+        width: 110px;
+        flex-shrink: 0;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        padding-top: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        user-select: none;
+    }
+    
+    .filter-clear-link {
+        font-size: 0.75rem;
+        color: var(--accent-rose);
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: var(--transition-smooth);
+    }
+    
+    .filter-clear-link:hover {
+        text-decoration: underline;
+    }
+    
+    .filter-content-col {
+        flex-grow: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+    
+    /* Shapes Grid layout */
+    .shapes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    
+    .shape-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 8px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        user-select: none;
+        height: 84px;
+    }
+    
+    .shape-card img {
+        height: 44px;
+        width: 44px;
+        object-fit: contain;
+        transition: var(--transition-smooth);
+        filter: opacity(0.85);
+    }
+    
+    .shape-card span {
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
+        text-align: center;
+    }
+    
+    .shape-card:hover {
+        border-color: var(--accent-cyan);
+        background: hsla(203, 76%, 50%, 0.01);
+    }
+    
+    .shape-card:hover img {
+        filter: opacity(0.95);
+    }
+    
+    .shape-card.active {
+        background: var(--accent-cyan-glow);
+        border-color: var(--accent-blue-mid);
+    }
+    
+    .shape-card.active img {
+        filter: opacity(1.0);
+    }
+    
+    .shape-card.active span {
+        color: var(--accent-blue-deep);
+        font-weight: 700;
+    }
+    
+    /* Toggle filter buttons styling */
+    .filter-btn-toggle {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 6px 12px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        font-family: var(--font-secondary);
+        user-select: none;
+        text-align: center;
+        min-width: 44px;
+    }
+    
+    .filter-btn-toggle:hover {
+        border-color: var(--accent-cyan);
+        background: hsla(203, 76%, 50%, 0.02);
+    }
+    
+    .filter-btn-toggle.active {
+        background: var(--accent-cyan-glow);
+        border-color: var(--accent-blue-mid);
+        color: var(--accent-blue-deep);
+        font-weight: 600;
+    }
+    
+    /* Carat Range styling */
+    .carat-inputs-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 8px;
+    }
+    
+    .carat-input {
+        width: 80px;
+        padding: 6px 10px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        font-size: 0.8rem;
+        font-family: var(--font-secondary);
+        color: var(--text-primary);
+        outline: none;
+        transition: var(--transition-smooth);
+    }
+    
+    .carat-input:focus {
+        border-color: var(--accent-blue-mid);
+    }
+    
+    .carat-divider {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+    }
+
+    /* Premium Quick Carat buttons styling */
+    .carat-quick-btn {
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        padding: 5px 10px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        font-family: var(--font-secondary);
+        user-select: none;
+        text-align: center;
+    }
+    
+    .carat-quick-btn:hover {
+        border-color: var(--accent-cyan);
+        background: hsla(203, 76%, 50%, 0.02);
+    }
+    
+    .carat-quick-btn.active {
+        background: var(--accent-cyan-glow);
+        border-color: var(--accent-blue-mid);
+        color: var(--accent-blue-deep);
+        font-weight: 600;
+    }
+
+    /* Collapsed active filters styling */
+    .sticky-filters.collapsed #filter-form {
+        display: none !important;
+    }
+
+    .active-filters-summary {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-left: 16px;
+    }
+
+
+    .filter-pill {
+        background: var(--accent-cyan-glow);
+        color: var(--accent-blue-deep);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* Floating Selection Summary Bar */
+    .selection-summary-bar {
+        position: fixed;
+        bottom: 0;
+        left: 260px;
+        right: 0;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        color: #f8fafc;
+        padding: 12px 24px;
+        display: none;
+        align-items: center;
+        gap: 16px;
+        z-index: 9000;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.25);
+        border-top: 2px solid #3b82f6;
+        animation: slideUp 0.3s ease;
+    }
+    .selection-summary-bar.visible {
+        display: flex;
+    }
+    @keyframes slideUp {
+        from { transform: translateY(100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    .selection-summary-bar .sel-count-badge {
+        background: #3b82f6;
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 4px 12px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .selection-summary-bar .sel-stock-list {
+        flex: 1;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        overflow: hidden;
+        max-height: 28px;
+    }
+    .selection-summary-bar .sel-stock-chip {
+        background: rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 0.73rem;
+        font-weight: 500;
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .selection-summary-bar .sel-more-badge {
+        background: rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 0.73rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .selection-summary-bar .sel-clear-btn {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        padding: 4px 14px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+    .selection-summary-bar .sel-clear-btn:hover {
+        background: rgba(239, 68, 68, 0.3);
+        color: #fee2e2;
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <!-- Inventory Filters Panel - Sticky -->
-<div class="glass-panel sticky-filters" style="margin-bottom: 24px; padding: 16px;">
-    <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 8px;">
-        <span class="panel-title" style="font-size: 1.1rem;"><i class="fa-solid fa-sliders"></i> Filter Stock</span>
+<div class="glass-panel sticky-filters {% if has_active_filters %}collapsed{% endif %}" id="filters-card" style="margin-bottom: 24px; padding: 16px;">
+    <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="panel-title" style="font-size: 1.1rem; margin-bottom: 0;"><i class="fa-solid fa-sliders"></i> Filter Stock</span>
+            
+            <!-- Active Filters Summary (Visible when collapsed) -->
+            <div class="active-filters-summary" id="filters-summary" style="display: {% if has_active_filters %}flex{% else %}none{% endif %}; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-left: 12px;">Active:</span>
+                {% if search_query %}
+                    <span class="filter-pill">Search: "{{ search_query }}"</span>
+                {% endif %}
+                {% if selected_shapes %}
+                    <span class="filter-pill">Shapes: {{ selected_shapes|join:", " }}</span>
+                {% endif %}
+                {% if selected_colors and 'ALL' not in selected_colors %}
+                    <span class="filter-pill">Colors: {{ selected_colors|join:", " }}</span>
+                {% endif %}
+                {% if selected_clarities and 'ALL' not in selected_clarities %}
+                    <span class="filter-pill">Clarities: {{ selected_clarities|join:", " }}</span>
+                {% endif %}
+                {% if selected_labs and 'ALL' not in selected_labs %}
+                    <span class="filter-pill">Labs: {{ selected_labs|join:", " }}</span>
+                {% endif %}
+                {% if carat_min or carat_max %}
+                    <span class="filter-pill">Carats: {{ carat_min|default:"0" }} - {{ carat_max|default:"5+" }}</span>
+                {% endif %}
+                {% if selected_availability %}
+                    <span class="filter-pill">Status: {{ selected_availability }}</span>
+                {% endif %}
+                {% if selected_cuts and 'ALL' not in selected_cuts %}
+                    <span class="filter-pill">Cuts: {{ selected_cuts|join:", " }}</span>
+                {% endif %}
+                {% if selected_polishes and 'ALL' not in selected_polishes %}
+                    <span class="filter-pill">Polishes: {{ selected_polishes|join:", " }}</span>
+                {% endif %}
+                {% if selected_symmetries and 'ALL' not in selected_symmetries %}
+                    <span class="filter-pill">Symmetries: {{ selected_symmetries|join:", " }}</span>
+                {% endif %}
+                {% if selected_fluos and 'ALL' not in selected_fluos %}
+                    <span class="filter-pill">Fluos: {{ selected_fluos|join:", " }}</span>
+                {% endif %}
+                {% if length_min or length_max %}
+                    <span class="filter-pill">Length: {{ length_min|default:"0" }} - {{ length_max|default:"20" }}</span>
+                {% endif %}
+                {% if width_min or width_max %}
+                    <span class="filter-pill">Width: {{ width_min|default:"0" }} - {{ width_max|default:"20" }}</span>
+                {% endif %}
+                {% if height_min or height_max %}
+                    <span class="filter-pill">Height: {{ height_min|default:"0" }} - {{ height_max|default:"20" }}</span>
+                {% endif %}
+                {% if ratio_min or ratio_max %}
+                    <span class="filter-pill">Ratio: {{ ratio_min|default:"0.5" }} - {{ ratio_max|default:"3" }}</span>
+                {% endif %}
+                {% if depth_min or depth_max %}
+                    <span class="filter-pill">Depth: {{ depth_min|default:"40%" }} - {{ depth_max|default:"80%" }}</span>
+                {% endif %}
+                {% if funnel_customer_id %}
+                    <span class="filter-pill">Customer: {{ funnel_customer_name }}</span>
+                {% endif %}
+                {% if funnel_availability %}
+                    <span class="filter-pill">Status: {{ funnel_availability }}</span>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Toggle Expand/Collapse Button -->
+        <button type="button" class="btn btn-secondary" id="toggle-filters-btn" style="padding: 4px 10px; font-size: 0.78rem; display: flex; align-items: center; gap: 6px; height: 28px; border-radius: 6px; cursor: pointer; user-select: none;">
+            <span id="toggle-btn-text">{% if has_active_filters %}Expand Filters{% else %}Collapse Filters{% endif %}</span>
+            <i class="fa-solid {% if has_active_filters %}fa-chevron-down{% else %}fa-chevron-up{% endif %}" id="toggle-btn-icon"></i>
+        </button>
     </div>
-    <form method="GET" action="" style="display: flex; flex-direction: column; gap: 12px;">
-        <div class="form-row" style="margin-bottom: 0;">
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Search</label>
-                <input type="text" name="search" value="{{ search_query }}" placeholder="Stock ID or Cert No..." class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+    
+    <form id="filter-form" method="GET" action="{% url 'inventory:list' %}" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Hidden input containers wrapped in display: none to prevent blank flex spaces -->
+        <div style="display: none;">
+            <div id="hidden-shapes-container">
+                {% for s in selected_shapes %}
+                    <input type="hidden" name="shape" value="{{ s }}">
+                {% endfor %}
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Shape</label>
-                <select name="shape" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <option value="">All Shapes</option>
-                    {% for s in shapes %}
-                        <option value="{{ s }}" {% if selected_shape == s %}selected{% endif %}>{{ s }}</option>
-                    {% endfor %}
-                </select>
+            <div id="hidden-colors-container">
+                {% for c in selected_colors %}
+                    <input type="hidden" name="color" value="{{ c }}">
+                {% endfor %}
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Carat Range</label>
-                <div style="display: flex; gap: 8px;">
-                    <input type="number" step="0.01" name="carat_min" value="{{ carat_min }}" placeholder="Min" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <input type="number" step="0.01" name="carat_max" value="{{ carat_max }}" placeholder="Max" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+            <div id="hidden-clarities-container">
+                {% for cl in selected_clarities %}
+                    <input type="hidden" name="clarity" value="{{ cl }}">
+                {% endfor %}
+            </div>
+            <div id="hidden-labs-container">
+                {% for l in selected_labs %}
+                    <input type="hidden" name="lab" value="{{ l }}">
+                {% endfor %}
+            </div>
+            <div id="hidden-cuts-container">
+                {% for ct in selected_cuts %}
+                    <input type="hidden" name="cut" value="{{ ct }}">
+                {% endfor %}
+            </div>
+            <div id="hidden-polishes-container">
+                {% for p in selected_polishes %}
+                    <input type="hidden" name="polish" value="{{ p }}">
+                {% endfor %}
+            </div>
+            <div id="hidden-symmetries-container">
+                {% for sy in selected_symmetries %}
+                    <input type="hidden" name="symm" value="{{ sy }}">
+                {% endfor %}
+            </div>
+            <div id="hidden-fluos-container">
+                {% for fl in selected_fluos %}
+                    <input type="hidden" name="fluo" value="{{ fl }}">
+                {% endfor %}
+            </div>
+            <input type="hidden" name="funnel_customer" id="hidden-funnel-customer" value="{{ funnel_customer_id|default:'' }}">
+            <input type="hidden" name="funnel_availability" id="hidden-funnel-availability" value="{{ funnel_availability|default:'' }}">
+        </div>
+
+        <div class="filter-row-container">
+            <!-- 1. Search Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Search</span>
+                    <a href="#" id="clear-search" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <input type="text" id="search-input" name="search" value="{{ search_query }}" placeholder="Enter Search - Enter Stock Id/Certificate No..." class="form-control" style="max-width: 440px; padding: 8px 14px; font-size: 0.88rem;">
                 </div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Color</label>
-                <select name="color" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <option value="">All Colors</option>
+
+            <!-- 2. Shape Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Shape</span>
+                    <a href="#" id="clear-shapes" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <div class="shapes-grid">
+                        {% for s in shapes %}
+                            <div class="shape-card {% if s in selected_shapes %}active{% endif %}" data-value="{{ s }}">
+                                {% if s == 'Round' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300106/Round.png" alt="Round">
+                                {% elif s == 'Oval' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970177200/Oval.png" alt="Oval">
+                                {% elif s == 'Pear' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970204961/Pear.png" alt="Pear">
+                                {% elif s == 'Emerald' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969954338/Emerald.png" alt="Emerald">
+                                {% elif s == 'Princess' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970259646/Princess.png" alt="Princess">
+                                {% elif s == 'Radiant' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300228/Radiant.png" alt="Radiant">
+                                {% elif s == 'Marquise' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970112831/Marquise.png" alt="Marquise">
+                                {% elif s == 'Asscher' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969869459/Asscher.png" alt="Asscher">
+                                {% elif s == 'Heart' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970011411/Heart.png" alt="Heart">
+                                {% elif s == 'Trilliant' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300197/Trillion.png" alt="Trilliant">
+                                {% elif s == 'Triangular' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300197/Trillion.png" alt="Triangular">
+                                {% elif s == 'Trillion' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300197/Trillion.png" alt="Trillion">
+                                {% elif s == 'Baguette' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969931673/Baguette.png" alt="Baguette">
+                                {% elif s == 'Trapezoid' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970299927/Triangular.png" alt="Trapezoid">
+                                {% elif s == 'European Cut' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969973060/European_cut.png" alt="European Cut">
+                                {% elif s == 'Half Moon' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776969992208/Half_Moon.png" alt="Half Moon">
+                                {% elif s == 'Hexagonal' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970036319/hexagonal.png" alt="Hexagonal">
+                                {% elif s == 'Kite' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970063390/kite.png" alt="Kite">
+                                {% elif s == 'Long Cushion' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1777486270184/Long_cusion.png" alt="Long Cushion">
+                                {% elif s == 'Octagonal' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970134632/Octagonal.png" alt="Octagonal">
+                                {% elif s == 'Old Miner' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970156993/Olde_Miner.png" alt="Old Miner">
+                                {% elif s == 'Pentagonal' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970232580/pentagonal.png" alt="Pentagonal">
+                                {% elif s == 'Rose' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300276/Rose.png" alt="Rose">
+                                {% elif s == 'Square Cushion' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300041/Square_cusion.png" alt="Square Cushion">
+                                {% elif s == 'Square Emerald' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300258/Square_Emerald.png" alt="Square Emerald">
+                                {% elif s == 'Square Radiant' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300192/Square_Radiant.png" alt="Square Radiant">
+                                {% elif s == 'Star' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300080/star.png" alt="Star">
+                                {% elif s == 'Tapered Baguette' %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970300278/Tapered_Baguette.png" alt="Tapered Baguette">
+                                {% else %}
+                                    <img src="https://upload.meeshosupplyassets.com/cataloging/1776970063390/kite.png" alt="Other">
+                                {% endif %}
+                                <span>{{ s }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Carat Range Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Carat Range</span>
+                    <a href="#" id="clear-carat" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col" style="gap: 6px;">
+                    <div class="carat-inputs-wrapper">
+                        <input type="number" step="0.01" id="carat-min-input" name="carat_min" value="{{ carat_min }}" placeholder="From" class="carat-input">
+                        <span class="carat-divider">-</span>
+                        <input type="number" step="0.01" id="carat-max-input" name="carat_max" value="{{ carat_max }}" placeholder="To" class="carat-input">
+                    </div>
+                    
+                    <!-- Quick Carat Range Selectors -->
+                    <button type="button" class="carat-quick-btn" data-min="0.10" data-max="0.29">0.10 - 0.29</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.30" data-max="0.39">0.30 - 0.39</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.40" data-max="0.49">0.40 - 0.49</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.50" data-max="0.59">0.50 - 0.59</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.60" data-max="0.69">0.60 - 0.69</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.70" data-max="0.79">0.70 - 0.79</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.80" data-max="0.89">0.80 - 0.89</button>
+                    <button type="button" class="carat-quick-btn" data-min="0.90" data-max="0.99">0.90 - 0.99</button>
+                    <button type="button" class="carat-quick-btn" data-min="1.00" data-max="2.00">1.00 - 2.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="2.00" data-max="3.00">2.00 - 3.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="3.00" data-max="4.00">3.00 - 4.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="4.00" data-max="5.00">4.00 - 5.00</button>
+                    <button type="button" class="carat-quick-btn" data-min="5.00" data-max="">5.00+</button>
+                </div>
+            </div>
+
+            <!-- 4. Color Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Color</span>
+                    <a href="#" id="clear-color" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle color-btn {% if not selected_colors or 'ALL' in selected_colors %}active{% endif %}" data-value="ALL">ALL</button>
                     {% for c in colors %}
-                        <option value="{{ c }}" {% if selected_color == c %}selected{% endif %}>{{ c }}</option>
+                        <button type="button" class="filter-btn-toggle color-btn {% if c in selected_colors %}active{% endif %}" data-value="{{ c }}">{{ c }}</button>
                     {% endfor %}
-                </select>
+                </div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Clarity</label>
-                <select name="clarity" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
-                    <option value="">All Clarities</option>
+
+            <!-- 5. Clarity Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Clarity</span>
+                    <a href="#" id="clear-clarity" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle clarity-btn {% if not selected_clarities or 'ALL' in selected_clarities %}active{% endif %}" data-value="ALL">ALL</button>
                     {% for cl in clarities %}
-                        <option value="{{ cl }}" {% if selected_clarity == cl %}selected{% endif %}>{{ cl }}</option>
+                        <button type="button" class="filter-btn-toggle clarity-btn {% if cl in selected_clarities %}active{% endif %}" data-value="{{ cl }}">{{ cl }}</button>
                     {% endfor %}
-                </select>
+                </div>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-                <label class="form-label" style="margin-bottom: 4px; font-size: 0.75rem;">Availability</label>
-                <select name="availability" class="form-control" style="padding: 6px 12px; font-size: 0.85rem;">
+
+            <!-- 6. Lab Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Lab</span>
+                    <a href="#" id="clear-lab" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle lab-btn {% if not selected_labs or 'ALL' in selected_labs %}active{% endif %}" data-value="ALL">ALL</button>
+                    {% for l in labs %}
+                        <button type="button" class="filter-btn-toggle lab-btn {% if l in selected_labs %}active{% endif %}" data-value="{{ l }}">{{ l }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 7. Cut Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Cut</span>
+                    <a href="#" id="clear-cut" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle cut-btn {% if not selected_cuts or 'ALL' in selected_cuts %}active{% endif %}" data-value="ALL">ALL</button>
+                    {% for ct in cuts %}
+                        <button type="button" class="filter-btn-toggle cut-btn {% if ct in selected_cuts %}active{% endif %}" data-value="{{ ct }}">{{ ct }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 8. Polish Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Polish</span>
+                    <a href="#" id="clear-polish" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle polish-btn {% if not selected_polishes or 'ALL' in selected_polishes %}active{% endif %}" data-value="ALL">ALL</button>
+                    {% for p in polishes %}
+                        <button type="button" class="filter-btn-toggle polish-btn {% if p in selected_polishes %}active{% endif %}" data-value="{{ p }}">{{ p }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 9. Symmetry Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Symmetry</span>
+                    <a href="#" id="clear-symm" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle symm-btn {% if not selected_symmetries or 'ALL' in selected_symmetries %}active{% endif %}" data-value="ALL">ALL</button>
+                    {% for sy in symmetries %}
+                        <button type="button" class="filter-btn-toggle symm-btn {% if sy in selected_symmetries %}active{% endif %}" data-value="{{ sy }}">{{ sy }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 10. Fluorescence Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Fluo</span>
+                    <a href="#" id="clear-fluo" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col">
+                    <button type="button" class="filter-btn-toggle fluo-btn {% if not selected_fluos or 'ALL' in selected_fluos %}active{% endif %}" data-value="ALL">ALL</button>
+                    {% for fl in fluos %}
+                        <button type="button" class="filter-btn-toggle fluo-btn {% if fl in selected_fluos %}active{% endif %}" data-value="{{ fl }}">{{ fl }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 11. Measurements & Ratios Row -->
+            <div class="filter-group-row">
+                <div class="filter-label-col">
+                    <span>Meas & Ratios</span>
+                    <a href="#" id="clear-meas-ratios" class="filter-clear-link">Clear</a>
+                </div>
+                <div class="filter-content-col" style="gap: 16px; flex-wrap: wrap;">
+                    <!-- Length Range -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">Length (mm)</span>
+                        <div class="carat-inputs-wrapper">
+                            <input type="number" step="0.01" id="length-min-input" name="length_min" value="{{ length_min }}" placeholder="Min" class="carat-input" style="width: 95px;">
+                            <span class="carat-divider">-</span>
+                            <input type="number" step="0.01" id="length-max-input" name="length_max" value="{{ length_max }}" placeholder="Max" class="carat-input" style="width: 95px;">
+                        </div>
+                    </div>
+                    <!-- Width Range -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">Width (mm)</span>
+                        <div class="carat-inputs-wrapper">
+                            <input type="number" step="0.01" id="width-min-input" name="width_min" value="{{ width_min }}" placeholder="Min" class="carat-input" style="width: 95px;">
+                            <span class="carat-divider">-</span>
+                            <input type="number" step="0.01" id="width-max-input" name="width_max" value="{{ width_max }}" placeholder="Max" class="carat-input" style="width: 95px;">
+                        </div>
+                    </div>
+                    <!-- Height Range -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">Height (mm)</span>
+                        <div class="carat-inputs-wrapper">
+                            <input type="number" step="0.01" id="height-min-input" name="height_min" value="{{ height_min }}" placeholder="Min" class="carat-input" style="width: 95px;">
+                            <span class="carat-divider">-</span>
+                            <input type="number" step="0.01" id="height-max-input" name="height_max" value="{{ height_max }}" placeholder="Max" class="carat-input" style="width: 95px;">
+                        </div>
+                    </div>
+                    <!-- Ratio Range -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">L/W Ratio</span>
+                        <div class="carat-inputs-wrapper">
+                            <input type="number" step="0.01" id="ratio-min-input" name="ratio_min" value="{{ ratio_min }}" placeholder="Min" class="carat-input" style="width: 95px;">
+                            <span class="carat-divider">-</span>
+                            <input type="number" step="0.01" id="ratio-max-input" name="ratio_max" value="{{ ratio_max }}" placeholder="Max" class="carat-input" style="width: 95px;">
+                        </div>
+                    </div>
+                    <!-- Depth Range -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">Depth (%)</span>
+                        <div class="carat-inputs-wrapper">
+                            <input type="number" step="0.1" id="depth-min-input" name="depth_min" value="{{ depth_min }}" placeholder="Min" class="carat-input" style="width: 95px;">
+                            <span class="carat-divider">-</span>
+                            <input type="number" step="0.1" id="depth-max-input" name="depth_max" value="{{ depth_max }}" placeholder="Max" class="carat-input" style="width: 95px;">
+                        </div>
+                    </div>
+                    <!-- Table Range -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <span style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 600;">Table (%)</span>
+                        <div class="carat-inputs-wrapper">
+                            <input type="number" step="0.1" id="table-min-input" name="table_min" value="{{ table_min }}" placeholder="Min" class="carat-input" style="width: 95px;">
+                            <span class="carat-divider">-</span>
+                            <input type="number" step="0.1" id="table-max-input" name="table_max" value="{{ table_max }}" placeholder="Max" class="carat-input" style="width: 95px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <!-- Preserve Availability Dropdown (highly useful fallback) -->
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <label class="form-label" style="font-size: 0.78rem; font-weight: 600; margin-bottom: 0;">Availability:</label>
+                <select name="availability" class="form-control" style="padding: 6px 12px; font-size: 0.8rem; width: 140px; height: 32px;">
                     <option value="">All Statuses</option>
                     {% for av in availabilities %}
                         <option value="{{ av }}" {% if selected_availability == av %}selected{% endif %}>{{ av }}</option>
                     {% endfor %}
                 </select>
             </div>
-        </div>
-        <div style="display: flex; justify-content: flex-end; gap: 8px;">
-            <a href="{% url 'inventory:list' %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Clear Filters</a>
-            <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;"><i class="fa-solid fa-search"></i> Search Stock</button>
+
+            <!-- Action buttons -->
+            <div style="display: flex; gap: 8px;">
+                <a href="{% url 'inventory:list' %}" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.85rem; height: 32px; display: inline-flex; align-items: center;">Reset All Filters</a>
+                <button type="submit" class="btn btn-primary" style="padding: 6px 14px; font-size: 0.85rem; height: 32px; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-search"></i> Search Stock</button>
+            </div>
         </div>
     </form>
 </div>
 
 <!-- Diamonds Table & Settings -->
-<div class="glass-panel">
+<div class="glass-panel table-list-panel">
     <div class="panel-header" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
         <span class="panel-title">Stock List</span>
         
         <div style="display: flex; gap: 12px; align-items: center;">
+            <!-- Funnel Filter Configure Dropdown -->
+            <div class="dropdown" style="position: relative;">
+                <button class="btn {% if funnel_customer_id or funnel_availability %}btn-primary{% else %}btn-secondary{% endif %}" type="button" id="funnel-toggle-btn" style="padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; height: 36px; border-radius: var(--radius-sm);">
+                    <i class="fa-solid fa-filter"></i>
+                    {% if funnel_customer_id or funnel_availability %}
+                        <span style="background: white; color: var(--accent-blue-deep); border-radius: 50%; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700;">!</span>
+                    {% endif %}
+                    <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem;"></i>
+                </button>
+                <div class="dropdown-menu" id="funnel-toggle-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 300px; z-index: 1050; padding: 16px; margin-top: 8px; flex-direction: column; gap: 12px;">
+                    <h6 style="margin: 0 0 4px 0; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; text-align: left;">Customer & Status Filters</h6>
+                    
+                    <!-- Customer Select -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-align: left;">Customer:</label>
+                        <select id="funnel-customer-select" class="form-control" style="font-size: 0.8rem; padding: 6px 10px; height: 34px; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                            <option value="">-- All Customers --</option>
+                            {% for cust in funnel_customers %}
+                                <option value="{{ cust.id }}" {% if funnel_customer_id == cust.id|stringformat:"s" %}selected{% endif %}>{{ cust.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Availability Select -->
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-align: left;">Availability:</label>
+                        <select id="funnel-availability-select" class="form-control" style="font-size: 0.8rem; padding: 6px 10px; height: 34px; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                            <option value="">-- All Statuses --</option>
+                            <option value="Available" {% if funnel_availability == 'Available' %}selected{% endif %}>Available</option>
+                            <option value="On Memo" {% if funnel_availability == 'On Memo' %}selected{% endif %}>On Memo</option>
+                            <option value="Invoice (Open invoice)" {% if funnel_availability == 'Invoice (Open invoice)' %}selected{% endif %}>Invoice (Open invoice)</option>
+                            <option value="Paid Invoice (Close Invoice)" {% if funnel_availability == 'Paid Invoice (Close Invoice)' %}selected{% endif %}>Paid Invoice (Close Invoice)</option>
+                        </select>
+                    </div>
+
+                    <!-- Action buttons inside dropdown -->
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="btn btn-secondary" id="funnel-reset-btn" style="padding: 4px 10px; font-size: 0.75rem; height: 28px;">Reset</button>
+                        <button type="button" class="btn btn-primary" id="funnel-apply-btn" style="padding: 4px 10px; font-size: 0.75rem; height: 28px;">Apply</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Columns Configure Dropdown -->
             <div class="dropdown" style="position: relative;">
-                <button class="btn btn-secondary" type="button" id="col-toggle-btn" style="padding: 8px 14px; font-size: 0.85rem;">
+                <button class="btn btn-secondary" type="button" id="col-toggle-btn" style="padding: 8px 14px; font-size: 0.85rem; height: 36px; border-radius: var(--radius-sm);">
                     <i class="fa-solid fa-columns"></i> Columns <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; margin-left: 4px;"></i>
                 </button>
                 <div class="dropdown-menu" id="col-toggle-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 280px; max-height: 380px; overflow-y: auto; z-index: 1050; padding: 12px; margin-top: 8px;">
@@ -302,24 +1162,58 @@
                         <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="girdle_condition"> Girdle Cond</label>
                         <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="culet_size"> Culet Size</label>
                         <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="ai_image_link"> AI Image</label>
+                        <label class="col-checkbox-item"><input type="checkbox" class="col-toggle-checkbox" data-col="actions"> Actions</label>
                     </div>
                 </div>
             </div>
             
-            <!-- Bulk Import Dropdown -->
-            <div class="dropdown" style="position: relative;">
-                <button class="btn btn-secondary" type="button" id="import-dropdown-btn" style="padding: 8px 14px; font-size: 0.85rem;">
-                    <i class="fa-solid fa-file-import"></i> Bulk Import <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; margin-left: 4px;"></i>
+            <!-- Bulk Actions Dropdown -->
+            <div class="dropdown" style="position: relative;" id="bulk-actions-wrapper">
+                <button class="btn btn-secondary" type="button" id="bulk-actions-toggle-btn" style="padding: 8px 14px; font-size: 0.85rem; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 6px; opacity: 0.45; pointer-events: none;">
+                    <i class="fa-solid fa-gears"></i> Bulk Actions <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; margin-left: 4px;"></i>
                 </button>
-                <div class="dropdown-menu" id="import-dropdown-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 170px; z-index: 1050; padding: 6px 0; margin-top: 8px;">
-                    <button class="dropdown-item-btn" id="bulk-import-btn" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; font-size: 0.85rem; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.15s ease;">
-                        <i class="fa-solid fa-cloud-arrow-up" style="color: var(--accent-blue-mid); width: 16px;"></i> Import Stock
-                    </button>
-                    <button class="dropdown-item-btn" id="bulk-import-history-btn" style="width: 100%; text-align: left; background: none; border: none; padding: 8px 16px; font-size: 0.85rem; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.15s ease;">
-                        <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-blue-mid); width: 16px;"></i> View History
-                    </button>
+                <div class="dropdown-menu" id="bulk-actions-toggle-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 220px; z-index: 1050; padding: 8px 0; margin-top: 8px;">
+                    <h6 style="margin: 0 0 4px 0; padding: 4px 16px; font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; text-align: left;">Bulk Actions</h6>
+                    <a href="#" id="bulk-hold-btn" class="export-menu-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: #475569; text-decoration: none; transition: background 0.15s ease; cursor: pointer;">
+                        <i class="fa-solid fa-lock" style="width: 16px; text-align: center; color: #a855f7;"></i>
+                        <span>Hold Selected</span>
+                    </a>
+                    <a href="#" id="bulk-memo-btn" class="export-menu-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: #475569; text-decoration: none; transition: background 0.15s ease; cursor: pointer;">
+                        <i class="fa-solid fa-file-invoice" style="width: 16px; text-align: center; color: #3b82f6;"></i>
+                        <span>Convert to Memo</span>
+                    </a>
+                    <a href="#" id="bulk-invoice-btn" class="export-menu-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: #475569; text-decoration: none; transition: background 0.15s ease; cursor: pointer;">
+                        <i class="fa-solid fa-file-invoice-dollar" style="width: 16px; text-align: center; color: #10b981;"></i>
+                        <span>Convert to Invoice</span>
+                    </a>
                 </div>
             </div>
+            
+            <!-- Export Excel Dropdown -->
+            <div class="dropdown" style="position: relative;">
+                <button class="btn btn-secondary" type="button" id="export-toggle-btn" style="padding: 8px 14px; font-size: 0.85rem; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-file-excel"></i> Export <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem; margin-left: 4px;"></i>
+                </button>
+                <div class="dropdown-menu" id="export-toggle-menu" style="display: none; position: absolute; right: 0; top: 100%; background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 240px; z-index: 1050; padding: 8px 0; margin-top: 8px;">
+                    <h6 style="margin: 0 0 4px 0; padding: 4px 16px; font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Export to Excel</h6>
+                    <a href="#" id="export-selected-btn" class="export-menu-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: #475569; text-decoration: none; transition: background 0.15s ease; cursor: pointer; opacity: 0.45; pointer-events: none;">
+                        <i class="fa-solid fa-check-double" style="width: 16px; text-align: center; color: #3b82f6;"></i>
+                        <span>Export Selected (<span id="export-selected-count">0</span>)</span>
+                    </a>
+                    <a href="#" id="export-filtered-btn" class="export-menu-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: #475569; text-decoration: none; transition: background 0.15s ease; cursor: pointer;">
+                        <i class="fa-solid fa-filter" style="width: 16px; text-align: center; color: #f59e0b;"></i>
+                        <span>Export Filtered</span>
+                    </a>
+                    <a href="#" id="export-all-btn" class="export-menu-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 0.85rem; color: #475569; text-decoration: none; transition: background 0.15s ease; cursor: pointer;">
+                        <i class="fa-solid fa-database" style="width: 16px; text-align: center; color: #10b981;"></i>
+                        <span>Export All</span>
+                    </a>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" id="bulk-import-btn" style="padding: 8px 14px; font-size: 0.85rem;">
+                <i class="fa-solid fa-file-import"></i> Bulk Import
+            </button>
             
             <button class="btn btn-primary" onclick="location.href='{% url 'inventory:create' %}'" style="padding: 8px 14px; font-size: 0.85rem;">
                 <i class="fa-solid fa-plus"></i> Add Single Diamond
@@ -332,6 +1226,7 @@
         <table class="responsive-table">
             <thead>
                 <tr id="table-header-row">
+                    <th data-col="select_stone" style="width: 40px; text-align: center; cursor: default;"><input type="checkbox" id="select-all-checkbox" style="cursor: pointer; width: 16px; height: 16px; accent-color: #3b82f6;"></th>
                     <th data-col="sr_no" draggable="true">Sr No</th>
                     <th data-col="status" draggable="true">Status</th>
                     <th data-col="video_link" draggable="true">Video</th>
@@ -363,6 +1258,7 @@
                     <th data-col="girdle_condition" draggable="true">Girdle Cond</th>
                     <th data-col="culet_size" draggable="true">Culet Size</th>
                     <th data-col="ai_image_link" draggable="true">AI Image</th>
+                    <th data-col="actions" style="position: sticky; right: 0; z-index: 21; background: #f8fafc;">Actions</th>
                 </tr>
             </thead>
             <tbody id="table-body">
@@ -377,57 +1273,144 @@
     </div>
 </div>
 
+<!-- Delete Confirmation Modal -->
+<div class="delete-modal-overlay" id="delete-confirm-overlay">
+    <div class="delete-modal">\
+        <div class="modal-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h3>Delete Diamond</h3>
+        <p>Are you sure you want to permanently delete stone <strong id="delete-stock-label"></strong>? This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" id="delete-cancel-btn"><i class="fa-solid fa-xmark"></i> Cancel</button>
+            <button class="btn btn-danger" id="delete-confirm-btn" style="background: #ef4444; color: #fff; border: none;"><i class="fa-solid fa-trash-can"></i> Delete</button>
+        </div>
+    </div>
+</div>
+
 {% include 'inventory/bulk_import_modal.html' %}
-{% include 'inventory/bulk_import_history_modal.html' %}
+
+<!-- Floating Selection Summary Bar -->
+<div class="selection-summary-bar" id="selection-summary-bar">
+    <span class="sel-count-badge"><i class="fa-solid fa-check-double"></i> <span id="sel-summary-count">0</span> Selected</span>
+    <div class="sel-stock-list" id="sel-summary-stocks"></div>
+    <button type="button" class="sel-clear-btn" id="sel-clear-all-btn"><i class="fa-solid fa-xmark"></i> Clear All</button>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // ----------------------------------------------------
+    // 0. Collapsible Filters Controller
+    // ----------------------------------------------------
+    const toggleFiltersBtn = document.getElementById('toggle-filters-btn');
+    const filtersCard = document.getElementById('filters-card');
+    const filtersSummary = document.getElementById('filters-summary');
+    const toggleBtnText = document.getElementById('toggle-btn-text');
+    const toggleBtnIcon = document.getElementById('toggle-btn-icon');
+
+    if (toggleFiltersBtn && filtersCard) {
+        toggleFiltersBtn.addEventListener('click', function() {
+            const isCollapsed = filtersCard.classList.contains('collapsed');
+            
+            if (isCollapsed) {
+                // Expand
+                filtersCard.classList.remove('collapsed');
+                toggleBtnText.textContent = 'Collapse Filters';
+                toggleBtnIcon.className = 'fa-solid fa-chevron-up';
+                if (filtersSummary) filtersSummary.style.display = 'none';
+            } else {
+                // Collapse
+                filtersCard.classList.add('collapsed');
+                toggleBtnText.textContent = 'Expand Filters';
+                toggleBtnIcon.className = 'fa-solid fa-chevron-down';
+                if (filtersSummary) filtersSummary.style.display = 'flex';
+            }
+        });
+    }
+
+    // ----------------------------------------------------
     // 1. Columns Settings Dropdown Toggle
     // ----------------------------------------------------
     const colToggleBtn = document.getElementById('col-toggle-btn');
     const colToggleMenu = document.getElementById('col-toggle-menu');
-    
-    // Import dropdown elements
-    const importDropdownBtn = document.getElementById('import-dropdown-btn');
-    const importDropdownMenu = document.getElementById('import-dropdown-menu');
-    
+
     colToggleBtn.addEventListener('click', function(e) {
         e.stopPropagation();
-        colToggleMenu.style.display = colToggleMenu.style.display === 'none' ? 'block' : 'none';
-        if (importDropdownMenu) {
-            importDropdownMenu.style.display = 'none';
-        }
+        const isHidden = colToggleMenu.style.display === 'none' || colToggleMenu.style.display === '';
+        colToggleMenu.style.display = isHidden ? 'block' : 'none';
+        // Close other menus
+        if (funnelToggleMenu) funnelToggleMenu.style.display = 'none';
     });
-    
-    if (importDropdownBtn && importDropdownMenu) {
-        importDropdownBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            importDropdownMenu.style.display = importDropdownMenu.style.display === 'none' ? 'block' : 'none';
-            if (colToggleMenu) {
-                colToggleMenu.style.display = 'none';
-            }
-        });
 
-        // Hide import dropdown on click of dropdown items
-        const dropdownItemBtns = importDropdownMenu.querySelectorAll('.dropdown-item-btn');
-        dropdownItemBtns.forEach(btn => {
-            btn.addEventListener('click', function() {
-                importDropdownMenu.style.display = 'none';
-            });
-        });
-    }
-    
     document.addEventListener('click', function(e) {
-        if (colToggleMenu && !colToggleMenu.contains(e.target) && e.target !== colToggleBtn) {
+        if (!colToggleMenu.contains(e.target) && !colToggleBtn.contains(e.target)) {
             colToggleMenu.style.display = 'none';
         }
         if (importDropdownMenu && !importDropdownMenu.contains(e.target) && e.target !== importDropdownBtn) {
             importDropdownMenu.style.display = 'none';
         }
     });
+
+    // Funnel Filter Dropdown Toggle
+    const funnelToggleBtn = document.getElementById('funnel-toggle-btn');
+    const funnelToggleMenu = document.getElementById('funnel-toggle-menu');
+
+    if (funnelToggleBtn && funnelToggleMenu) {
+        funnelToggleBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isHidden = funnelToggleMenu.style.display === 'none' || funnelToggleMenu.style.display === '';
+            funnelToggleMenu.style.display = isHidden ? 'flex' : 'none';
+            // Close other menus
+            colToggleMenu.style.display = 'none';
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!funnelToggleMenu.contains(e.target) && !funnelToggleBtn.contains(e.target)) {
+                funnelToggleMenu.style.display = 'none';
+            }
+        });
+    }
+
+    // Apply funnel filters
+    const funnelApplyBtn = document.getElementById('funnel-apply-btn');
+    if (funnelApplyBtn) {
+        funnelApplyBtn.addEventListener('click', function() {
+            const customerSelect = document.getElementById('funnel-customer-select');
+            const availabilitySelect = document.getElementById('funnel-availability-select');
+            const hiddenCustomer = document.getElementById('hidden-funnel-customer');
+            const hiddenAvailability = document.getElementById('hidden-funnel-availability');
+            
+            if (hiddenCustomer && customerSelect) {
+                hiddenCustomer.value = customerSelect.value;
+            }
+            if (hiddenAvailability && availabilitySelect) {
+                hiddenAvailability.value = availabilitySelect.value;
+            }
+            
+            // Submit the filter form
+            document.getElementById('filter-form').submit();
+        });
+    }
+
+    // Reset funnel filters
+    const funnelResetBtn = document.getElementById('funnel-reset-btn');
+    if (funnelResetBtn) {
+        funnelResetBtn.addEventListener('click', function() {
+            const customerSelect = document.getElementById('funnel-customer-select');
+            const availabilitySelect = document.getElementById('funnel-availability-select');
+            const hiddenCustomer = document.getElementById('hidden-funnel-customer');
+            const hiddenAvailability = document.getElementById('hidden-funnel-availability');
+            
+            if (customerSelect) customerSelect.value = '';
+            if (availabilitySelect) availabilitySelect.value = '';
+            if (hiddenCustomer) hiddenCustomer.value = '';
+            if (hiddenAvailability) hiddenAvailability.value = '';
+            
+            // Submit the filter form
+            document.getElementById('filter-form').submit();
+        });
+    }
 
     // ----------------------------------------------------
     // 2. Hide / Show Columns Mechanics
@@ -467,7 +1450,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Default columns to show initially (to avoid excessive width)
             const defaultVisible = [
                 'sr_no', 'status', 'stock_id', 'shape', 'ct', 'color', 'clarity', 
-                'price_per_rate', 'sale_amt', 'lab', 'cert_number', 'video_link', 'image_link'
+                'price_per_rate', 'sale_amt', 'lab', 'cert_number', 'video_link', 'image_link', 'actions'
             ];
             checkboxes.forEach(cb => {
                 const col = cb.getAttribute('data-col');
@@ -483,6 +1466,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (col in visibility) {
                     cb.checked = visibility[col];
                     toggleColumnVisibility(col, cb.checked);
+                } else if (col === 'actions') {
+                    cb.checked = true;
+                    toggleColumnVisibility(col, true);
                 }
             });
         } catch (e) {
@@ -597,6 +1583,20 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!orderStr) return;
         try {
             const order = JSON.parse(orderStr);
+            
+            // Enforce select_stone at the beginning and actions at the end
+            const selectIdx = order.indexOf('select_stone');
+            if (selectIdx > -1) {
+                order.splice(selectIdx, 1);
+            }
+            order.unshift('select_stone');
+            
+            const actionsIdx = order.indexOf('actions');
+            if (actionsIdx > -1) {
+                order.splice(actionsIdx, 1);
+            }
+            order.push('actions');
+            
             const table = document.querySelector('.responsive-table');
             const theadRow = table.querySelector('thead tr');
             
@@ -617,6 +1617,77 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (e) {
             console.error(e);
         }
+    }
+
+    // ----------------------------------------------------
+    // 3.5. Interactive Column Header Sorting
+    // ----------------------------------------------------
+    function initSorting() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const sortBy = urlParams.get('sort_by') || '';
+        const order = urlParams.get('order') || 'asc';
+
+        const excludedCols = ['select_stone', 'sr_no', 'video_link', 'image_link', 'ai_image_link', 'actions'];
+
+        const ths = document.querySelectorAll('.responsive-table thead th');
+        ths.forEach(th => {
+            const colName = th.getAttribute('data-col');
+            if (!colName || excludedCols.includes(colName)) return;
+
+            // Make header look and act sortable
+            th.classList.add('sortable-header');
+
+            // Remove any existing sort icons first (to avoid duplicates on multiple runs)
+            const existingIcon = th.querySelector('.sort-indicator-icon');
+            if (existingIcon) existingIcon.remove();
+
+            // Create and append sort icon
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid sort-indicator-icon';
+
+            if (colName === sortBy) {
+                th.classList.add(`active-sort-${order}`);
+                icon.classList.add(order === 'desc' ? 'fa-sort-down' : 'fa-sort-up');
+            } else {
+                icon.classList.add('fa-sort', 'placeholder');
+            }
+            th.appendChild(icon);
+
+            // Click listener detecting simple click vs drag
+            let startX, startY;
+            th.addEventListener('mousedown', function(e) {
+                startX = e.clientX;
+                startY = e.clientY;
+            });
+
+            th.addEventListener('click', function(e) {
+                const diffX = Math.abs(e.clientX - startX);
+                const diffY = Math.abs(e.clientY - startY);
+                // If the mouse moved less than 5px, it's a click, not a drag-drop
+                if (diffX < 5 && diffY < 5) {
+                    triggerSort(colName);
+                }
+            });
+        });
+    }
+
+    function triggerSort(colName) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentSort = urlParams.get('sort_by');
+        const currentOrder = urlParams.get('order') || 'asc';
+
+        if (currentSort === colName) {
+            // Toggle order
+            urlParams.set('order', currentOrder === 'asc' ? 'desc' : 'asc');
+        } else {
+            urlParams.set('sort_by', colName);
+            urlParams.set('order', 'asc');
+        }
+        // Reset to page 1 on sorting
+        urlParams.delete('page');
+        urlParams.delete('ajax');
+
+        window.location.search = urlParams.toString();
     }
 
     // ----------------------------------------------------
@@ -689,6 +1760,13 @@ document.addEventListener('DOMContentLoaded', function() {
                             if (td) {
                                 td.style.display = visibleStates[col] ? '' : 'none';
                             }
+                        }
+                        
+                        // Sync checkbox checked state from set
+                        const rowId = row.getAttribute('data-id');
+                        const cb = row.querySelector('.stone-select-checkbox');
+                        if (cb && typeof selectedIds !== 'undefined') {
+                            cb.checked = selectedIds.has(String(rowId));
                         }
                         
                         tableBody.appendChild(row);
@@ -827,92 +1905,751 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ----------------------------------------------------
-    // 5b. Bulk Import History Modal Logic
+    // 5.5. Advanced Filters State Sync
     // ----------------------------------------------------
-    const bulkImportHistoryBtn = document.getElementById('bulk-import-history-btn');
-    const importHistoryModal = document.getElementById('bulk-import-history-modal');
-    const closeImportHistoryModalBtn = document.getElementById('close-import-history-modal-btn');
-    const closeHistoryFooterBtn = document.getElementById('close-history-footer-btn');
-    const historyLoadingIndicator = document.getElementById('history-loading-indicator');
-    const historyEmptyMessage = document.getElementById('history-empty-message');
-    const historyTableWrapper = document.getElementById('history-table-wrapper');
-    const historyTableTbody = document.getElementById('history-table-tbody');
-
-    if (bulkImportHistoryBtn) {
-        bulkImportHistoryBtn.addEventListener('click', function() {
-            openHistoryModal();
+    function syncHiddenInputs(selector, containerId, paramName) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+        document.querySelectorAll(selector).forEach(elem => {
+            const value = elem.getAttribute('data-value');
+            if (value && value !== 'ALL') {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = paramName;
+                input.value = value;
+                container.appendChild(input);
+            }
         });
     }
 
-    function openHistoryModal() {
-        importHistoryModal.style.display = 'flex';
-        setTimeout(() => {
-            importHistoryModal.classList.add('active');
-        }, 10);
-        
-        fetchHistoryLogs();
+    // Toggle shapes selection
+    document.querySelectorAll('.shape-card').forEach(card => {
+        card.addEventListener('click', function() {
+            this.classList.toggle('active');
+            syncHiddenInputs('.shape-card.active', 'hidden-shapes-container', 'shape');
+        });
+    });
+
+    // Toggle color buttons
+    document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.color-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.color-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.color-btn.active:not([data-value="ALL"])', 'hidden-colors-container', 'color');
+        });
+    });
+
+    // Toggle clarity buttons
+    document.querySelectorAll('.clarity-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.clarity-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.clarity-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.clarity-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.clarity-btn.active:not([data-value="ALL"])', 'hidden-clarities-container', 'clarity');
+        });
+    });
+
+    // Toggle lab buttons
+    document.querySelectorAll('.lab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.lab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.lab-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.lab-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.lab-btn.active:not([data-value="ALL"])', 'hidden-labs-container', 'lab');
+        });
+    });
+
+    // Toggle cut buttons
+    document.querySelectorAll('.cut-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.cut-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.cut-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.cut-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.cut-btn.active:not([data-value="ALL"])', 'hidden-cuts-container', 'cut');
+        });
+    });
+
+    // Toggle polish buttons
+    document.querySelectorAll('.polish-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.polish-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.polish-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.polish-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.polish-btn.active:not([data-value="ALL"])', 'hidden-polishes-container', 'polish');
+        });
+    });
+
+    // Toggle symmetry buttons
+    document.querySelectorAll('.symm-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.symm-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.symm-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.symm-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.symm-btn.active:not([data-value="ALL"])', 'hidden-symmetries-container', 'symm');
+        });
+    });
+
+    // Toggle fluo buttons
+    document.querySelectorAll('.fluo-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const val = this.getAttribute('data-value');
+            if (val === 'ALL') {
+                document.querySelectorAll('.fluo-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            } else {
+                const allBtn = document.querySelector('.fluo-btn[data-value="ALL"]');
+                if (allBtn) allBtn.classList.remove('active');
+                this.classList.toggle('active');
+                
+                if (document.querySelectorAll('.fluo-btn.active').length === 0) {
+                    if (allBtn) allBtn.classList.add('active');
+                }
+            }
+            syncHiddenInputs('.fluo-btn.active:not([data-value="ALL"])', 'hidden-fluos-container', 'fluo');
+        });
+    });
+
+    // Quick carat select range
+    document.querySelectorAll('.carat-quick-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const minVal = this.getAttribute('data-min');
+            const maxVal = this.getAttribute('data-max');
+            
+            document.getElementById('carat-min-input').value = minVal;
+            document.getElementById('carat-max-input').value = maxVal;
+            
+            document.querySelectorAll('.carat-quick-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    // Manual typing inside carat inputs resets quick-select active class
+    const caratMinInput = document.getElementById('carat-min-input');
+    const caratMaxInput = document.getElementById('carat-max-input');
+    if (caratMinInput && caratMaxInput) {
+        [caratMinInput, caratMaxInput].forEach(input => {
+            input.addEventListener('input', function() {
+                document.querySelectorAll('.carat-quick-btn').forEach(b => b.classList.remove('active'));
+            });
+        });
     }
 
-    function closeHistoryModal() {
-        importHistoryModal.classList.remove('active');
-        setTimeout(() => {
-            importHistoryModal.style.display = 'none';
-        }, 300);
+    // Set active carat button at page load if min/max match
+    const minValInit = "{{ carat_min }}";
+    const maxValInit = "{{ carat_max }}";
+    if (minValInit || maxValInit) {
+        document.querySelectorAll('.carat-quick-btn').forEach(btn => {
+            const min = btn.getAttribute('data-min');
+            const max = btn.getAttribute('data-max');
+            if (min === minValInit && max === maxValInit) {
+                btn.classList.add('active');
+            }
+        });
     }
 
-    if (closeImportHistoryModalBtn) closeImportHistoryModalBtn.addEventListener('click', closeHistoryModal);
-    if (closeHistoryFooterBtn) closeHistoryFooterBtn.addEventListener('click', closeHistoryModal);
+    // Clear Link handlers
+    const clearSearch = document.getElementById('clear-search');
+    if (clearSearch) {
+        clearSearch.addEventListener('click', function(e) {
+            e.preventDefault();
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.value = '';
+        });
+    }
 
-    function fetchHistoryLogs() {
-        historyLoadingIndicator.style.display = 'block';
-        historyEmptyMessage.style.display = 'none';
-        historyTableWrapper.style.display = 'none';
-        historyTableTbody.innerHTML = '';
+    const clearShapes = document.getElementById('clear-shapes');
+    if (clearShapes) {
+        clearShapes.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.shape-card').forEach(c => c.classList.remove('active'));
+            syncHiddenInputs('.shape-card.active', 'hidden-shapes-container', 'shape');
+        });
+    }
 
-        fetch("/inventory/bulk-import/history/")
-            .then(response => response.json())
-            .then(data => {
-                historyLoadingIndicator.style.display = 'none';
-                if (data.success && data.history.length > 0) {
-                    data.history.forEach(item => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td style="padding: 10px 12px; font-weight: 500; border-bottom: 1px solid var(--border-color);">${item.timestamp}</td>
-                            <td style="padding: 10px 12px; border-bottom: 1px solid var(--border-color);"><strong style="color: var(--accent-blue-mid);">${item.vendor_name}</strong> <span style="font-size: 0.75rem; color: var(--text-secondary);">(${item.vendor_code})</span></td>
-                            <td style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); word-break: break-all;">${item.filename}</td>
-                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-emerald); border-bottom: 1px solid var(--border-color);">${item.inserted}</td>
-                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-blue-mid); border-bottom: 1px solid var(--border-color);">${item.updated}</td>
-                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-rose); border-bottom: 1px solid var(--border-color);">${item.deleted}</td>
-                            <td style="padding: 10px 12px; text-align: center; font-weight: 600; color: var(--accent-amber); border-bottom: 1px solid var(--border-color);">${item.skipped}</td>
-                            <td style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">${item.username}</td>
-                        `;
-                        historyTableTbody.appendChild(tr);
-                    });
-                    historyTableWrapper.style.display = 'block';
-                } else {
-                    historyEmptyMessage.style.display = 'block';
+    const clearCarat = document.getElementById('clear-carat');
+    if (clearCarat) {
+        clearCarat.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (caratMinInput) caratMinInput.value = '';
+            if (caratMaxInput) caratMaxInput.value = '';
+            document.querySelectorAll('.carat-quick-btn').forEach(b => b.classList.remove('active'));
+        });
+    }
+
+    const clearColor = document.getElementById('clear-color');
+    if (clearColor) {
+        clearColor.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.color-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.color-btn.active:not([data-value="ALL"])', 'hidden-colors-container', 'color');
+        });
+    }
+
+    const clearClarity = document.getElementById('clear-clarity');
+    if (clearClarity) {
+        clearClarity.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.clarity-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.clarity-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.clarity-btn.active:not([data-value="ALL"])', 'hidden-clarities-container', 'clarity');
+        });
+    }
+
+    const clearLab = document.getElementById('clear-lab');
+    if (clearLab) {
+        clearLab.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.lab-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.lab-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.lab-btn.active:not([data-value="ALL"])', 'hidden-labs-container', 'lab');
+        });
+    }
+
+    const clearCut = document.getElementById('clear-cut');
+    if (clearCut) {
+        clearCut.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.cut-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.cut-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.cut-btn.active:not([data-value="ALL"])', 'hidden-cuts-container', 'cut');
+        });
+    }
+
+    const clearPolish = document.getElementById('clear-polish');
+    if (clearPolish) {
+        clearPolish.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.polish-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.polish-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.polish-btn.active:not([data-value="ALL"])', 'hidden-polishes-container', 'polish');
+        });
+    }
+
+    const clearSymm = document.getElementById('clear-symm');
+    if (clearSymm) {
+        clearSymm.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.symm-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.symm-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.symm-btn.active:not([data-value="ALL"])', 'hidden-symmetries-container', 'symm');
+        });
+    }
+
+    const clearFluo = document.getElementById('clear-fluo');
+    if (clearFluo) {
+        clearFluo.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.fluo-btn').forEach(b => b.classList.remove('active'));
+            const allBtn = document.querySelector('.fluo-btn[data-value="ALL"]');
+            if (allBtn) allBtn.classList.add('active');
+            syncHiddenInputs('.fluo-btn.active:not([data-value="ALL"])', 'hidden-fluos-container', 'fluo');
+        });
+    }
+
+    const clearMeasRatios = document.getElementById('clear-meas-ratios');
+    if (clearMeasRatios) {
+        clearMeasRatios.addEventListener('click', function(e) {
+            e.preventDefault();
+            ['length-min-input', 'length-max-input', 'width-min-input', 'width-max-input', 'height-min-input', 'height-max-input', 'ratio-min-input', 'ratio-max-input', 'depth-min-input', 'depth-max-input', 'table-min-input', 'table-max-input'].forEach(id => {
+                const input = document.getElementById(id);
+                if (input) input.value = '';
+            });
+        });
+    }
+
+    // ----------------------------------------------------
+    // 5.8. Delete Diamond Confirmation Modal
+    // ----------------------------------------------------
+    let deleteTargetId = null;
+    const deleteOverlay = document.getElementById('delete-confirm-overlay');
+    const deleteStockLabel = document.getElementById('delete-stock-label');
+    const deleteConfirmBtn = document.getElementById('delete-confirm-btn');
+    const deleteCancelBtn = document.getElementById('delete-cancel-btn');
+
+    // Delegated click for delete buttons (handles infinite scroll rows)
+    tableBody.addEventListener('click', function(e) {
+        const deleteBtn = e.target.closest('.action-btn-delete');
+        if (!deleteBtn) return;
+        deleteTargetId = deleteBtn.getAttribute('data-id');
+        const stockId = deleteBtn.getAttribute('data-stock');
+        deleteStockLabel.textContent = stockId;
+        deleteOverlay.classList.add('active');
+    });
+
+    if (deleteCancelBtn) {
+        deleteCancelBtn.addEventListener('click', function() {
+            deleteOverlay.classList.remove('active');
+            deleteTargetId = null;
+        });
+    }
+
+    // Close on overlay background click
+    if (deleteOverlay) {
+        deleteOverlay.addEventListener('click', function(e) {
+            if (e.target === deleteOverlay) {
+                deleteOverlay.classList.remove('active');
+                deleteTargetId = null;
+            }
+        });
+    }
+
+    if (deleteConfirmBtn) {
+        deleteConfirmBtn.addEventListener('click', function() {
+            if (!deleteTargetId) return;
+            deleteConfirmBtn.disabled = true;
+            deleteConfirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+            fetch(`/inventory/${deleteTargetId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
                 }
             })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Remove row from table
+                    const row = tableBody.querySelector(`tr[data-id="${deleteTargetId}"]`);
+                    if (row) {
+                        row.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                        row.style.opacity = '0';
+                        row.style.transform = 'translateX(-20px)';
+                        setTimeout(() => row.remove(), 300);
+                    }
+                    // Remove from selected set if present
+                    selectedIds.delete(deleteTargetId);
+                    updateExportSelectedState();
+                } else {
+                    alert('Delete failed: ' + (data.error || 'Unknown error'));
+                }
+                deleteOverlay.classList.remove('active');
+                deleteTargetId = null;
+                deleteConfirmBtn.disabled = false;
+                deleteConfirmBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Delete';
+            })
             .catch(err => {
-                console.error("Error loading import history:", err);
-                historyLoadingIndicator.style.display = 'none';
-                historyTableTbody.innerHTML = `
-                    <tr>
-                        <td colspan="8" style="text-align: center; padding: 20px; color: var(--accent-rose); font-weight: 600;">
-                            <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> Error loading history logs. Please try again.
-                        </td>
-                    </tr>
-                `;
-                historyTableWrapper.style.display = 'block';
+                console.error('Delete error:', err);
+                alert('An error occurred while deleting.');
+                deleteOverlay.classList.remove('active');
+                deleteTargetId = null;
+                deleteConfirmBtn.disabled = false;
+                deleteConfirmBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Delete';
             });
+        });
+    }
+
+    // ----------------------------------------------------
+    // 5.9. Export Excel Selection & Bulk Actions Logic
+    // ----------------------------------------------------
+    const selectedIds = new Set();
+    const selectedStockIds = new Set();
+    
+    const exportToggleBtn = document.getElementById('export-toggle-btn');
+    const exportToggleMenu = document.getElementById('export-toggle-menu');
+    const bulkActionsToggleBtn = document.getElementById('bulk-actions-toggle-btn');
+    const bulkActionsToggleMenu = document.getElementById('bulk-actions-toggle-menu');
+    
+    const selectAllCheckbox = document.getElementById('select-all-checkbox');
+    const exportSelectedBtn = document.getElementById('export-selected-btn');
+    const exportFilteredBtn = document.getElementById('export-filtered-btn');
+    const exportAllBtn = document.getElementById('export-all-btn');
+    const exportSelectedCount = document.getElementById('export-selected-count');
+
+    // Helper to close all menus except one
+    function closeAllMenusExcept(exceptMenu) {
+        const menus = [
+            document.getElementById('col-toggle-menu'),
+            document.getElementById('funnel-toggle-menu'),
+            document.getElementById('export-toggle-menu'),
+            document.getElementById('bulk-actions-toggle-menu')
+        ];
+        menus.forEach(menu => {
+            if (menu && menu !== exceptMenu) {
+                menu.style.display = 'none';
+            }
+        });
+    }
+
+    // Restore selections from sessionStorage
+    function loadSavedSelections() {
+        try {
+            const savedIds = sessionStorage.getItem('selected_diamond_ids');
+            const savedStocks = sessionStorage.getItem('selected_diamond_stocks');
+            if (savedIds) {
+                JSON.parse(savedIds).forEach(id => selectedIds.add(String(id)));
+            }
+            if (savedStocks) {
+                JSON.parse(savedStocks).forEach(st => selectedStockIds.add(String(st)));
+            }
+        } catch (e) {
+            console.error('Error restoring selection state:', e);
+        }
+    }
+
+    // Save selections to sessionStorage
+    function saveSelections() {
+        try {
+            sessionStorage.setItem('selected_diamond_ids', JSON.stringify(Array.from(selectedIds)));
+            sessionStorage.setItem('selected_diamond_stocks', JSON.stringify(Array.from(selectedStockIds)));
+        } catch (e) {
+            console.error('Error saving selection state:', e);
+        }
+    }
+
+    function syncCheckboxesWithSet() {
+        document.querySelectorAll('.stone-select-checkbox').forEach(cb => {
+            const id = cb.getAttribute('data-id');
+            cb.checked = selectedIds.has(String(id));
+        });
+        updateSelectAllCheckboxState();
+    }
+
+    function updateSelectAllCheckboxState() {
+        const visibleCheckboxes = document.querySelectorAll('.stone-select-checkbox');
+        if (visibleCheckboxes.length > 0) {
+            const allChecked = Array.from(visibleCheckboxes).every(cb => cb.checked);
+            if (selectAllCheckbox) selectAllCheckbox.checked = allChecked;
+        } else {
+            if (selectAllCheckbox) selectAllCheckbox.checked = false;
+        }
+    }
+
+    function updateExportSelectedState() {
+        const count = selectedIds.size;
+        if (exportSelectedCount) exportSelectedCount.textContent = count;
+        
+        if (count > 0) {
+            if (exportSelectedBtn) {
+                exportSelectedBtn.style.opacity = '1';
+                exportSelectedBtn.style.pointerEvents = 'auto';
+            }
+            if (bulkActionsToggleBtn) {
+                bulkActionsToggleBtn.style.opacity = '1';
+                bulkActionsToggleBtn.style.pointerEvents = 'auto';
+            }
+        } else {
+            if (exportSelectedBtn) {
+                exportSelectedBtn.style.opacity = '0.45';
+                exportSelectedBtn.style.pointerEvents = 'none';
+            }
+            if (bulkActionsToggleBtn) {
+                bulkActionsToggleBtn.style.opacity = '0.45';
+                bulkActionsToggleBtn.style.pointerEvents = 'none';
+            }
+        }
+
+        // Update floating selection summary bar
+        const summaryBar = document.getElementById('selection-summary-bar');
+        const summaryCount = document.getElementById('sel-summary-count');
+        const summaryStocks = document.getElementById('sel-summary-stocks');
+        if (summaryBar && summaryCount && summaryStocks) {
+            if (count > 0) {
+                summaryBar.classList.add('visible');
+                summaryCount.textContent = count;
+                // Show stock IDs as chips (max 15 visible)
+                const stockArr = Array.from(selectedStockIds);
+                const maxShow = 15;
+                let html = '';
+                stockArr.slice(0, maxShow).forEach(sid => {
+                    html += `<span class="sel-stock-chip">${sid}</span>`;
+                });
+                if (stockArr.length > maxShow) {
+                    html += `<span class="sel-more-badge">+${stockArr.length - maxShow} more</span>`;
+                }
+                summaryStocks.innerHTML = html;
+            } else {
+                summaryBar.classList.remove('visible');
+            }
+        }
+    }
+
+    // Clear All Selections button in summary bar
+    const selClearAllBtn = document.getElementById('sel-clear-all-btn');
+    if (selClearAllBtn) {
+        selClearAllBtn.addEventListener('click', function() {
+            selectedIds.clear();
+            selectedStockIds.clear();
+            saveSelections();
+            syncCheckboxesWithSet();
+            updateExportSelectedState();
+        });
+    }
+
+
+
+    // Toggle Export menu
+    if (exportToggleBtn && exportToggleMenu) {
+        exportToggleBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            exportToggleMenu.style.display = exportToggleMenu.style.display === 'none' ? 'block' : 'none';
+            closeAllMenusExcept(exportToggleMenu);
+        });
+        document.addEventListener('click', function(e) {
+            if (!exportToggleMenu.contains(e.target) && e.target !== exportToggleBtn) {
+                exportToggleMenu.style.display = 'none';
+            }
+        });
+    }
+
+    // Toggle Bulk Actions menu
+    if (bulkActionsToggleBtn && bulkActionsToggleMenu) {
+        bulkActionsToggleBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            bulkActionsToggleMenu.style.display = bulkActionsToggleMenu.style.display === 'none' ? 'block' : 'none';
+            closeAllMenusExcept(bulkActionsToggleMenu);
+        });
+        document.addEventListener('click', function(e) {
+            if (!bulkActionsToggleMenu.contains(e.target) && e.target !== bulkActionsToggleBtn) {
+                bulkActionsToggleMenu.style.display = 'none';
+            }
+        });
+    }
+
+    // Hover effect for menu items
+    document.querySelectorAll('.export-menu-item').forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            if (this.style.pointerEvents !== 'none') {
+                this.style.background = '#f1f5f9';
+            }
+        });
+        item.addEventListener('mouseleave', function() {
+            this.style.background = '';
+        });
+    });
+
+    // Delegated event listener for row checkboxes
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('stone-select-checkbox')) {
+            const id = String(e.target.getAttribute('data-id'));
+            const stockId = String(e.target.getAttribute('data-stock-id'));
+            if (e.target.checked) {
+                selectedIds.add(id);
+                selectedStockIds.add(stockId);
+            } else {
+                selectedIds.delete(id);
+                selectedStockIds.delete(stockId);
+                if (selectAllCheckbox) selectAllCheckbox.checked = false;
+            }
+            saveSelections();
+            updateExportSelectedState();
+            updateSelectAllCheckboxState();
+        }
+    });
+
+    // Select-all checkbox
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            const isChecked = this.checked;
+            document.querySelectorAll('.stone-select-checkbox').forEach(cb => {
+                cb.checked = isChecked;
+                const id = String(cb.getAttribute('data-id'));
+                const stockId = String(cb.getAttribute('data-stock-id'));
+                if (isChecked) {
+                    selectedIds.add(id);
+                    selectedStockIds.add(stockId);
+                } else {
+                    selectedIds.delete(id);
+                    selectedStockIds.delete(stockId);
+                }
+            });
+            saveSelections();
+            updateExportSelectedState();
+        });
+    }
+
+    // Export Selected
+    if (exportSelectedBtn) {
+        exportSelectedBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (selectedIds.size === 0) return;
+            const idsParam = Array.from(selectedIds).join(',');
+            window.location.href = `{% url 'inventory:export_excel' %}?export_type=selected&ids=${idsParam}`;
+            exportToggleMenu.style.display = 'none';
+        });
+    }
+
+    // Export Filtered
+    if (exportFilteredBtn) {
+        exportFilteredBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const currentParams = new URLSearchParams(window.location.search);
+            currentParams.delete('page');
+            currentParams.delete('ajax');
+            currentParams.set('export_type', 'filtered');
+            window.location.href = `{% url 'inventory:export_excel' %}?${currentParams.toString()}`;
+            exportToggleMenu.style.display = 'none';
+        });
+    }
+
+    // Export All
+    if (exportAllBtn) {
+        exportAllBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = `{% url 'inventory:export_excel' %}?export_type=all`;
+            exportToggleMenu.style.display = 'none';
+        });
+    }
+
+    // ── Bulk Hold Action Handler ──────────────────────
+    const bulkHoldBtn = document.getElementById('bulk-hold-btn');
+    if (bulkHoldBtn) {
+        bulkHoldBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (selectedIds.size === 0) return;
+            
+            if (!confirm(`Are you sure you want to hold ${selectedIds.size} selected diamond(s)?`)) {
+                return;
+            }
+            
+            if (bulkActionsToggleMenu) bulkActionsToggleMenu.style.display = 'none';
+            bulkHoldBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Holding...';
+            
+            fetch('/inventory/bulk-hold/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    ids: Array.from(selectedIds).map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Update UI status badges for selected rows
+                    selectedIds.forEach(id => {
+                        const row = tableBody.querySelector(`tr[data-id="${id}"]`);
+                        if (row) {
+                            const statusCell = row.querySelector('td[data-col="status"]');
+                            if (statusCell) {
+                                statusCell.innerHTML = `<span class="badge badge-info" style="background-color: #a855f7; color: #fff;">Hold</span>`;
+                            }
+                        }
+                    });
+                    
+                    // Clear selections
+                    selectedIds.clear();
+                    selectedStockIds.clear();
+                    saveSelections();
+                    updateExportSelectedState();
+                    syncCheckboxesWithSet();
+                    alert(`Successfully put ${data.updated_count} diamond(s) on Hold.`);
+                } else {
+                    alert('Failed to update status: ' + (data.error || 'Unknown error'));
+                }
+                bulkHoldBtn.innerHTML = '<i class="fa-solid fa-lock" style="width: 16px; text-align: center; color: #a855f7;"></i><span>Hold Selected</span>';
+            })
+            .catch(err => {
+                console.error(err);
+                alert('An error occurred during the request.');
+                bulkHoldBtn.innerHTML = '<i class="fa-solid fa-lock" style="width: 16px; text-align: center; color: #a855f7;"></i><span>Hold Selected</span>';
+            });
+        });
+    }
+
+    // ── Bulk Convert to Memo Action Handler ────────────
+    const bulkMemoBtn = document.getElementById('bulk-memo-btn');
+    if (bulkMemoBtn) {
+        bulkMemoBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (selectedStockIds.size === 0) return;
+            const stonesParam = Array.from(selectedStockIds).join(',');
+            window.location.href = `/transactions/memos/create/?type=Sales&stones=${encodeURIComponent(stonesParam)}`;
+        });
+    }
+
+    // ── Bulk Convert to Invoice Action Handler ─────────
+    const bulkInvoiceBtn = document.getElementById('bulk-invoice-btn');
+    if (bulkInvoiceBtn) {
+        bulkInvoiceBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (selectedStockIds.size === 0) return;
+            const stonesParam = Array.from(selectedStockIds).join(',');
+            window.location.href = `/transactions/invoices/create/?type=Sales&stones=${encodeURIComponent(stonesParam)}`;
+        });
     }
 
     // ----------------------------------------------------
     // 6. Initialization sequence
     // ----------------------------------------------------
+    loadSavedSelections();
+    syncCheckboxesWithSet();
+    updateExportSelectedState();
     restoreColumnOrder();
     restoreColumnVisibility();
     initDragAndDrop();
+    initSorting();
 });
 </script>
 {% endblock %}

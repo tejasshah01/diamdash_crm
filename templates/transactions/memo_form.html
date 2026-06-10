@@ -4,8 +4,171 @@
 
 {% block page_header %}Memo Issue Section{% endblock %}
 
+{% block extra_css %}
+<style>
+    .stones-section {
+        margin-top: 32px;
+        border-top: 1px solid var(--border-color);
+        padding-top: 24px;
+    }
+    .stones-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+    .stones-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+    }
+    .stones-table th {
+        text-align: left;
+        padding: 10px 12px;
+        background: hsla(218, 40%, 97%, 0.8);
+        border-bottom: 2px solid var(--border-color);
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+    .stones-table td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: middle;
+        position: relative; /* important for absolute suggestions dropdown */
+    }
+    .stones-table input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        transition: var(--transition-smooth);
+    }
+    .stones-table input:focus {
+        border-color: var(--accent-cyan);
+        outline: none;
+        box-shadow: 0 0 0 3px var(--accent-cyan-glow);
+    }
+    .btn-row-action {
+        background: transparent;
+        border: none;
+        color: var(--accent-rose);
+        cursor: pointer;
+        padding: 8px;
+        border-radius: var(--radius-sm);
+        transition: var(--transition-smooth);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-row-action:hover {
+        background: var(--accent-rose-glow);
+    }
+    
+    /* Auto-complete suggestions list */
+    .suggestions-list {
+        position: absolute;
+        top: 100%;
+        left: 12px;
+        right: 12px;
+        max-height: 180px;
+        overflow-y: auto;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-card);
+        z-index: 1000;
+        margin-top: 4px;
+        display: none;
+    }
+    .suggestion-item {
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        color: var(--text-primary);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        transition: var(--transition-smooth);
+    }
+    .suggestion-item:hover {
+        background: hsla(218, 40%, 97%, 0.8);
+    }
+    .suggestion-item:last-child {
+        border-bottom: none;
+    }
+    .suggestion-item.create-new {
+        color: var(--accent-blue-mid);
+        font-weight: 600;
+        background: var(--accent-cyan-glow);
+    }
+    .suggestion-item.create-new:hover {
+        background: hsla(203, 76%, 50%, 0.2);
+    }
+    
+    /* Summary Cards styling */
+    .summary-container {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 24px;
+    }
+    .summary-card {
+        background: hsla(218, 40%, 97%, 0.5);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 20px;
+        width: 340px;
+    }
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+    .summary-row.grand-total {
+        font-weight: 700;
+        font-size: 1.15rem;
+        color: var(--text-primary);
+        border-top: 1px solid var(--border-color);
+        padding-top: 12px;
+        margin-top: 12px;
+    }
+    .discount-input-group {
+        display: flex;
+        gap: 6px;
+        width: 140px;
+    }
+    .discount-input-group input {
+        width: 70px;
+    }
+    .discount-input-group select {
+        width: 70px;
+        padding: 4px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+    }
+    .table-wrapper {
+        overflow: visible;
+    }
+    @media (max-width: 768px) {
+        .table-wrapper {
+            overflow-x: auto;
+            min-height: 250px;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="glass-panel" style="max-width: 700px; margin: 0 auto;">
+<div class="glass-panel" style="max-width: 960px; margin: 0 auto;">
     <div class="panel-header">
         <span class="panel-title">
             <i class="fa-solid fa-file-contract"></i> 
@@ -13,20 +176,29 @@
         </span>
     </div>
     
-    <form method="POST" action="">
+    <form method="POST" action="" id="memo-form">
         {% csrf_token %}
         
+        <!-- Primary Form Fields -->
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label" for="id_memo_id">Memo ID</label>
                 {{ form.memo_id }}
                 {{ form.memo_id.errors }}
             </div>
+            
             <div class="form-group" style="display: none;">
                 <label class="form-label" for="id_memo_type">Memo Type</label>
                 {{ form.memo_type }}
                 {{ form.memo_type.errors }}
             </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="id_memo_for">Memo For</label>
+                {{ form.memo_for }}
+                {{ form.memo_for.errors }}
+            </div>
+
             <div class="form-group">
                 <label class="form-label" for="id_contact">
                     {% if form.initial.memo_type == 'Purchase' %}Vendor / Supplier{% else %}Customer / Broker{% endif %}
@@ -43,29 +215,337 @@
                 {{ form.date_issued.errors }}
             </div>
             <div class="form-group">
-                <label class="form-label" for="id_due_date">Due Date</label>
+                <label class="form-label" for="id_due_date">Due Date (Valid Until)</label>
                 {{ form.due_date }}
                 {{ form.due_date.errors }}
             </div>
         </div>
 
-        <div class="form-group">
-            <label class="form-label" for="id_stone_ids">Diamonds Stock IDs</label>
-            {{ form.stone_ids }}
-            {{ form.stone_ids.errors }}
-            <small style="color: var(--text-muted); display: block; margin-top: 4px;">{{ form.stone_ids.help_text }}</small>
+        <!-- Dynamic Stones Selection Section -->
+        <div class="stones-section">
+            <div class="stones-title">
+                <span>Stones Details</span>
+                <button type="button" class="btn btn-secondary" id="btn-add-stone" style="font-size: 0.85rem; padding: 6px 12px;">
+                    <i class="fa-solid fa-plus"></i> Add Stone
+                </button>
+            </div>
+            
+            <div class="table-wrapper">
+                <table class="stones-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 160px;">Stock ID</th>
+                            <th>Description</th>
+                            <th style="width: 90px;">Ct.Wt</th>
+                            <th style="width: 110px;">Rate ($)</th>
+                            <th style="width: 120px;">Amount ($)</th>
+                            <th>Remarks</th>
+                            <th style="width: 45px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="stones-tbody">
+                        <!-- Stone rows will be dynamically appended here -->
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label class="form-label" for="id_remarks">Remarks</label>
+        <!-- Summary & Totals -->
+        <div class="summary-container">
+            <div class="summary-card">
+                <div class="summary-row">
+                    <span>Gross Total</span>
+                    <span>$ <span id="span-gross-total">0.00</span></span>
+                </div>
+                
+                <div class="summary-row">
+                    <span>Discount</span>
+                    <div class="discount-input-group">
+                        {{ form.discount_value }}
+                        {{ form.discount_type }}
+                    </div>
+                </div>
+                
+                <div class="summary-row grand-total">
+                    <span>Net Total</span>
+                    <span>$ <span id="span-net-total">0.00</span></span>
+                </div>
+                
+                <!-- Hidden inputs to submit calculated values to models -->
+                <input type="hidden" name="gross_total" id="id_gross_total" value="0.00">
+                <input type="hidden" name="net_total" id="id_net_total" value="0.00">
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 24px;">
+            <label class="form-label" for="id_remarks">Remarks / Terms Details</label>
             {{ form.remarks }}
             {{ form.remarks.errors }}
         </div>
 
+        <!-- Submit actions -->
         <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
             <a href="{% if form.initial.memo_type == 'Purchase' %}{% url 'transactions:purchase_memo_list' %}{% else %}{% url 'transactions:memo_list' %}{% endif %}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save Memo</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-memo">Save Memo</button>
         </div>
     </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Elements
+        const tbody = document.getElementById('stones-tbody');
+        const btnAddStone = document.getElementById('btn-add-stone');
+        const spanGross = document.getElementById('span-gross-total');
+        const spanNet = document.getElementById('span-net-total');
+        const inputGross = document.getElementById('id_gross_total');
+        const inputNet = document.getElementById('id_net_total');
+        const inputDiscVal = document.getElementById('id_discount_value');
+        const selectDiscType = document.getElementById('id_discount_type');
+        
+        let activeRowIndex = null; // Track which row triggered "+ Create Diamond"
+        
+        // Append a new row to the table
+        let rowCount = 0;
+        function addRow(initialData = null) {
+            rowCount++;
+            const rowId = `stone-row-${rowCount}`;
+            const tr = document.createElement('tr');
+            tr.id = rowId;
+            
+            const stockId = initialData ? initialData.stock_id : '';
+            const description = initialData ? initialData.description : '';
+            const weight = initialData ? initialData.weight : '';
+            const rate = initialData ? initialData.rate : '';
+            const amount = initialData ? initialData.amount : '';
+            const remarks = initialData ? (initialData.remarks || '') : '';
+            
+            tr.innerHTML = `
+                <td>
+                    <input type="text" class="input-stock-id" name="item_stock_id" placeholder="Search stock ID..." autocomplete="off" value="${stockId}" required>
+                    <div class="suggestions-list"></div>
+                </td>
+                <td>
+                    <input type="text" class="input-description" name="item_description" placeholder="Description (Shape, Color, Clarity)" value="${description}" required>
+                </td>
+                <td>
+                    <input type="number" class="input-weight" name="item_weight" step="0.001" placeholder="0.000" min="0" value="${weight}" required>
+                </td>
+                <td>
+                    <input type="number" class="input-rate" name="item_rate" step="0.01" placeholder="0.00" min="0" value="${rate}" required>
+                </td>
+                <td>
+                    <input type="number" class="input-amount" name="item_amount" step="0.01" placeholder="0.00" min="0" value="${amount}" required>
+                </td>
+                <td>
+                    <input type="text" class="input-remarks" name="item_remarks" placeholder="Remarks..." value="${remarks}">
+                </td>
+                <td>
+                    <button type="button" class="btn-row-action btn-delete-row" title="Delete Row">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </td>
+            `;
+            
+            tbody.appendChild(tr);
+            
+            // Set up event listeners for this new row
+            const inputStockId = tr.querySelector('.input-stock-id');
+            const inputDesc = tr.querySelector('.input-description');
+            const inputWeight = tr.querySelector('.input-weight');
+            const inputRate = tr.querySelector('.input-rate');
+            const inputAmt = tr.querySelector('.input-amount');
+            const suggestionsList = tr.querySelector('.suggestions-list');
+            const btnDelete = tr.querySelector('.btn-delete-row');
+            
+            // Auto-calculate amount when weight or rate changes
+            function calculateRowAmount() {
+                const w = parseFloat(inputWeight.value) || 0;
+                const r = parseFloat(inputRate.value) || 0;
+                inputAmt.value = (w * r).toFixed(2);
+                calculateTotals();
+            }
+            inputWeight.addEventListener('input', calculateRowAmount);
+            inputRate.addEventListener('input', calculateRowAmount);
+            inputAmt.addEventListener('input', calculateTotals);
+            
+            // Suggestions logic
+            inputStockId.addEventListener('input', function() {
+                const query = this.value.trim();
+                suggestionsList.innerHTML = '';
+                
+                if (!query) {
+                    suggestionsList.style.display = 'none';
+                    return;
+                }
+                
+                fetch(`{% url 'transactions:available_diamonds_api' %}?q=${encodeURIComponent(query)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        suggestionsList.innerHTML = '';
+                        const matches = data.diamonds;
+                        
+                        // Add matches to list
+                        matches.forEach(d => {
+                            const div = document.createElement('div');
+                            div.className = 'suggestion-item';
+                            div.innerHTML = `
+                                <span><strong>${d.stock_id}</strong> (${d.shape || ''} ${d.ct || ''}ct)</span>
+                                <span style="color: var(--text-muted);">$${d.price_per_rate || '0.00'}</span>
+                            `;
+                            div.addEventListener('mousedown', function(e) {
+                                // use mousedown to prevent blur from closing dropdown before click event registers
+                                inputStockId.value = d.stock_id;
+                                
+                                // Format description: [Shape]-[Weight]-[Color]-[Clarity]-[Lab]-[CertNo]
+                                const parts = [
+                                    d.shape,
+                                    d.ct,
+                                    d.color,
+                                    d.clarity,
+                                    d.lab,
+                                    d.cert_number
+                                ].filter(val => val !== null && val !== undefined && val !== '');
+                                inputDesc.value = parts.join('-');
+                                
+                                inputWeight.value = d.ct || '';
+                                inputRate.value = d.price_per_rate || '';
+                                inputAmt.value = d.sale_amt || '';
+                                suggestionsList.style.display = 'none';
+                                calculateTotals();
+                            });
+                            suggestionsList.appendChild(div);
+                        });
+                        
+                        // Always add "+ Add Stone '[Stock ID]'" option at the end
+                        const createDiv = document.createElement('div');
+                        createDiv.className = 'suggestion-item create-new';
+                        createDiv.innerHTML = `<span><i class="fa-solid fa-plus-circle"></i> Add Stone "${query.toUpperCase()}"</span>`;
+                        createDiv.addEventListener('mousedown', function(e) {
+                            activeRowIndex = tr.id;
+                            const stockIdParam = encodeURIComponent(inputStockId.value.trim());
+                            const url = `{% url 'inventory:create' %}?stock_id=${stockIdParam}&status=On%20Memo&next=close`;
+                            window.open(url, '_blank', 'opener');
+                            suggestionsList.style.display = 'none';
+                        });
+                        suggestionsList.appendChild(createDiv);
+                        suggestionsList.style.display = 'block';
+                    })
+                    .catch(err => console.error("Failed to fetch suggestions", err));
+            });
+            
+            // Close suggestions on clicking outside
+            document.addEventListener('click', function(e) {
+                if (!inputStockId.contains(e.target) && !suggestionsList.contains(e.target)) {
+                    suggestionsList.style.display = 'none';
+                }
+            });
+            
+            // Delete row
+            btnDelete.addEventListener('click', function() {
+                tr.remove();
+                calculateTotals();
+            });
+        }
+        
+        // Listen to window postMessage events to catch newly created diamond notifications
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'diamond_created') {
+                const created = event.data;
+                
+                // Populate the row that requested creation
+                if (activeRowIndex) {
+                    const tr = document.getElementById(activeRowIndex);
+                    if (tr) {
+                        const inputStockId = tr.querySelector('.input-stock-id');
+                        const inputDesc = tr.querySelector('.input-description');
+                        const inputWeight = tr.querySelector('.input-weight');
+                        const inputRate = tr.querySelector('.input-rate');
+                        const inputAmt = tr.querySelector('.input-amount');
+                        
+                        inputStockId.value = created.stock_id;
+                        
+                        // Format description: [Shape]-[Weight]-[Color]-[Clarity]-[Lab]-[CertNo]
+                        const parts = [
+                            created.shape,
+                            created.ct,
+                            created.color,
+                            created.clarity,
+                            created.lab,
+                            created.cert_number
+                        ].filter(val => val !== null && val !== undefined && val !== '');
+                        inputDesc.value = parts.join('-');
+                        
+                        inputWeight.value = created.ct || '';
+                        inputRate.value = created.price_per_rate || '';
+                        inputAmt.value = created.sale_amt || '';
+                        
+                        calculateTotals();
+                    }
+                }
+            }
+        });
+        
+        // Calculate Totals function
+        function calculateTotals() {
+            let gross = 0;
+            const amtInputs = tbody.querySelectorAll('.input-amount');
+            amtInputs.forEach(input => {
+                gross += parseFloat(input.value) || 0;
+            });
+            
+            spanGross.textContent = gross.toFixed(2);
+            inputGross.value = gross.toFixed(2);
+            
+            const discVal = parseFloat(inputDiscVal.value) || 0;
+            const discType = selectDiscType.value;
+            let net = gross;
+            
+            if (discType === 'percent') {
+                net = gross - (gross * (discVal / 100));
+            } else {
+                net = gross - discVal;
+            }
+            
+            if (net < 0) net = 0;
+            
+            spanNet.textContent = net.toFixed(2);
+            inputNet.value = net.toFixed(2);
+        }
+        
+        // Listen to discount fields change to update net total
+        inputDiscVal.addEventListener('input', calculateTotals);
+        selectDiscType.addEventListener('change', calculateTotals);
+        
+        // Prefilled stones array injected from Django template
+        const prefilledStones = [
+            {% for stone in prefilled_stones %}
+            {
+                stock_id: "{{ stone.stock_id|escapejs }}",
+                description: "{{ stone.shape|default:''|escapejs }}-{{ stone.ct|default:''|escapejs }}-{{ stone.color|default:''|escapejs }}-{{ stone.clarity|default:''|escapejs }}-{{ stone.lab|default:''|escapejs }}-{{ stone.cert_number|default:''|escapejs }}".split('-').filter(val => val !== '').join('-'),
+                weight: "{{ stone.ct|default:''|escapejs }}",
+                rate: "{{ stone.price_per_rate|default:''|escapejs }}",
+                amount: "{{ stone.sale_amt|default:''|escapejs }}"
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        
+        if (prefilledStones.length > 0) {
+            prefilledStones.forEach(stone => {
+                addRow(stone);
+            });
+            calculateTotals();
+        } else {
+            // Add initial empty stone row
+            addRow();
+        }
+        
+        // Bind Add Stone button
+        btnAddStone.addEventListener('click', function() {
+            addRow();
+        });
+    });
+</script>
 {% endblock %}

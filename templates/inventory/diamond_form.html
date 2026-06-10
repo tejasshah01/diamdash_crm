@@ -1,168 +1,1137 @@
 {% extends 'base.html' %}
 
-{% block title %}Add Diamond | DiamDash CRM{% endblock %}
+{% block title %}{% if is_edit %}Edit Diamond {{ diamond.stock_id|default:diamond.id }}{% else %}Add Diamond{% endif %} | DiamDash CRM{% endblock %}
 
 {% block page_header %}Inventory Management{% endblock %}
 
-{% block content %}
-<div class="glass-panel" style="max-width: 800px; margin: 0 auto;">
-    <div class="panel-header">
-        <span class="panel-title"><i class="fa-solid fa-gem"></i> Add Single Diamond to Stock</span>
-    </div>
+{% block extra_css %}
+<style>
+    /* ── Form Container ─────────────────────────────────── */
+    .diamond-form-container {
+        max-width: 860px;
+        margin: 0 auto;
+        padding-bottom: 40px;
+    }
+    .diamond-form-container .glass-panel {
+        border-radius: 16px;
+        padding: 32px 36px;
+        background: var(--panel-bg, #fff);
+        border: 1px solid var(--border-color, #e2e8f0);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+
+    /* ── Form Header ─────────────────────────────────── */
+    .form-main-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 28px;
+        padding-bottom: 16px;
+        border-bottom: 2px solid #e8edf3;
+    }
+    .form-main-header i {
+        font-size: 1.5rem;
+        color: #2563eb;
+        background: linear-gradient(135deg, #dbeafe, #eff6ff);
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .form-main-header .header-text h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+    .form-main-header .header-text p {
+        margin: 2px 0 0;
+        font-size: 0.82rem;
+        color: #94a3b8;
+    }
+
+    /* ── Section Titles ─────────────────────────────────── */
+    .form-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #2563eb;
+        margin: 28px 0 16px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e2e8f0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .form-section-title i {
+        font-size: 0.9rem;
+        opacity: 0.8;
+    }
+    .form-section-title:first-of-type {
+        margin-top: 0;
+    }
+
+    /* ── Form Grid ─────────────────────────────────── */
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px 20px;
+        margin-bottom: 8px;
+    }
+    .form-grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .form-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .form-grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+    /* ── Form Field ─────────────────────────────────── */
+    .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .form-field label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #475569;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    .form-field .form-control {
+        padding: 9px 12px;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        color: #1e293b;
+        background: #f8fafc;
+        transition: all 0.2s ease;
+        outline: none;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .form-field .form-control:focus {
+        border-color: #2563eb;
+        background: #fff;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .form-field select.form-control {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 32px;
+        cursor: pointer;
+    }
+    .form-field .error-text {
+        font-size: 0.75rem;
+        color: #ef4444;
+        margin-top: 2px;
+    }
+    .add-vendor-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: #2563eb;
+        text-decoration: none;
+        margin-top: 5px;
+        transition: all 0.2s;
+    }
+    .add-vendor-link:hover {
+        color: #1d4ed8;
+        text-decoration: underline;
+    }
+    .add-vendor-link i {
+        font-size: 0.65rem;
+    }
+
+    /* ── File Upload Zone ─────────────────────────────────── */
+    .upload-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 8px;
+    }
+    .upload-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 24px 20px;
+        text-align: center;
+        background: #f8fafc;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+    .upload-zone:hover,
+    .upload-zone.dragover {
+        border-color: #2563eb;
+        background: #eff6ff;
+    }
+    .upload-zone.has-file {
+        border-color: #22c55e;
+        background: #f0fdf4;
+    }
+    .upload-zone .upload-icon {
+        font-size: 2rem;
+        color: #94a3b8;
+        transition: color 0.3s;
+    }
+    .upload-zone:hover .upload-icon {
+        color: #2563eb;
+    }
+    .upload-zone.has-file .upload-icon {
+        color: #22c55e;
+    }
+    .upload-zone .upload-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #475569;
+    }
+    .upload-zone .upload-hint {
+        font-size: 0.72rem;
+        color: #94a3b8;
+    }
+    .upload-zone .upload-preview {
+        max-width: 100%;
+        max-height: 80px;
+        border-radius: 8px;
+        object-fit: contain;
+        margin-top: 4px;
+        display: none;
+    }
+    .upload-zone .upload-filename {
+        font-size: 0.78rem;
+        color: #22c55e;
+        font-weight: 600;
+        word-break: break-all;
+        display: none;
+    }
+    .upload-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    /* ── Non-field Errors ─────────────────────────────────── */
+    .form-errors {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        color: #dc2626;
+        font-size: 0.85rem;
+    }
+    .form-errors ul { margin: 0; padding-left: 18px; }
+
+    /* ── Form Actions ─────────────────────────────────── */
+    .form-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+        margin-top: 32px;
+        padding-top: 20px;
+        border-top: 1px solid #e2e8f0;
+    }
+    .form-actions .btn {
+        padding: 10px 28px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+    }
+    .form-actions .btn-cancel {
+        background: #f1f5f9;
+        color: #475569;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .form-actions .btn-cancel:hover { background: #e2e8f0; }
+    .form-actions .btn-save {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(37,99,235,0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .form-actions .btn-save:hover {
+        box-shadow: 0 6px 20px rgba(37,99,235,0.4);
+        transform: translateY(-1px);
+    }
+
+    /* ── Responsive — Tablet ─────────────────────────── */
+    @media (max-width: 768px) {
+        .diamond-form-container {
+            padding-bottom: 24px;
+        }
+        .diamond-form-container .glass-panel {
+            padding: 20px 16px;
+            border-radius: 12px;
+        }
+        .form-main-header {
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+        }
+        .form-main-header i {
+            width: 38px;
+            height: 38px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+        }
+        .form-main-header .header-text h2 {
+            font-size: 1.15rem;
+        }
+        .form-grid-3, .form-grid-4 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .upload-grid {
+            grid-template-columns: 1fr;
+        }
+        .form-section-title {
+            margin: 20px 0 12px;
+            font-size: 0.85rem;
+        }
+    }
+
+    /* ── Responsive — Phone ──────────────────────────── */
+    @media (max-width: 480px) {
+        .diamond-form-container {
+            padding-bottom: 16px;
+        }
+        .diamond-form-container .glass-panel {
+            padding: 16px 12px;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+        .form-main-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+        }
+        .form-main-header i {
+            width: 34px;
+            height: 34px;
+            font-size: 1rem;
+            border-radius: 8px;
+        }
+        .form-main-header .header-text h2 {
+            font-size: 1.05rem;
+        }
+        .form-main-header .header-text p {
+            font-size: 0.75rem;
+        }
+
+        /* All grids become single column on phone */
+        .form-grid,
+        .form-grid-2,
+        .form-grid-3,
+        .form-grid-4 {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        .upload-grid {
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        /* Section titles */
+        .form-section-title {
+            margin: 18px 0 10px;
+            font-size: 0.8rem;
+            padding-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        /* Compact form fields */
+        .form-field label {
+            font-size: 0.72rem;
+        }
+        .form-field .form-control {
+            padding: 8px 10px;
+            font-size: 0.82rem;
+            border-radius: 7px;
+        }
+
+        /* Upload zone smaller */
+        .upload-zone {
+            padding: 18px 14px;
+            min-height: 110px;
+            border-radius: 10px;
+        }
+        .upload-zone .upload-icon {
+            font-size: 1.5rem;
+        }
+        .upload-zone .upload-label {
+            font-size: 0.8rem;
+        }
+        .upload-zone .upload-hint {
+            font-size: 0.68rem;
+        }
+
+        /* Form actions full width on phone */
+        .form-actions {
+            flex-direction: column-reverse;
+            gap: 10px;
+            margin-top: 24px;
+            padding-top: 16px;
+        }
+        .form-actions .btn {
+            width: 100%;
+            justify-content: center;
+            padding: 12px 20px;
+            font-size: 0.88rem;
+        }
+
+        /* Error text */
+        .form-errors {
+            padding: 10px 12px;
+            font-size: 0.78rem;
+            border-radius: 8px;
+        }
+    }
+
+    /* ── Responsive — Very small phone ───────────────── */
+    @media (max-width: 360px) {
+        .diamond-form-container .glass-panel {
+            padding: 12px 10px;
+        }
+        .form-main-header .header-text h2 {
+            font-size: 0.95rem;
+        }
+        .form-field .form-control {
+            padding: 7px 8px;
+            font-size: 0.8rem;
+        }
+    }
+
+    /* ── Attachment Container & URL Input ────────────── */
+    .attachment-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .or-separator {
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #94a3b8;
+        letter-spacing: 1px;
+        margin: 4px 0;
+        position: relative;
+    }
+    .or-separator::before,
+    .or-separator::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        width: 35%;
+        height: 1px;
+        background: #e2e8f0;
+    }
+    .or-separator::before { left: 0; }
+    .or-separator::after { right: 0; }
     
-    <form method="POST" action="">
-        {% csrf_token %}
-        
-        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-            Basic Identifiers
-        </div>
-        <div class="form-row" style="margin-bottom: 16px;">
-            <div class="form-group">
-                <label class="form-label" for="id_stock_id">Stock ID</label>
-                {{ form.stock_id }}
-                {{ form.stock_id.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_sr_no">Serial No</label>
-                {{ form.sr_no }}
-                {{ form.sr_no.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_vendor_stock_id">Vendor Stock ID</label>
-                {{ form.vendor_stock_id }}
-                {{ form.vendor_stock_id.errors }}
+    .url-input-field label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #475569;
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    /* ── Add New Vendor Modal Styling ─────────────────── */
+    .vendor-modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(3px);
+    }
+    .vendor-modal-overlay.active {
+        display: flex;
+    }
+    .vendor-modal {
+        background: #ffffff;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 540px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: modalFadeIn 0.3s ease;
+    }
+    @keyframes modalFadeIn {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .vendor-modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .vendor-modal-header h3 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .vendor-modal-header h3 i {
+        color: #2563eb;
+    }
+    .close-vendor-modal {
+        background: transparent;
+        border: none;
+        font-size: 1.5rem;
+        color: #64748b;
+        cursor: pointer;
+        transition: color 0.15s ease;
+        line-height: 1;
+    }
+    .close-vendor-modal:hover {
+        color: #1e293b;
+    }
+    .vendor-modal-body {
+        padding: 24px;
+        overflow-y: auto;
+        max-height: calc(80vh - 140px);
+    }
+    .vendor-modal-error-msg {
+        background: #fee2e2;
+        border: 1px solid #fca5a5;
+        color: #b91c1c;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 0.85rem;
+        margin-bottom: 16px;
+        font-weight: 500;
+    }
+    .vendor-modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        background: #f8fafc;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="diamond-form-container">
+    <div class="glass-panel">
+        <!-- Header -->
+        <div class="form-main-header">
+            <i class="fa-solid fa-gem"></i>
+            <div class="header-text">
+                <h2>{% if is_edit %}Edit Diamond {{ diamond.stock_id|default:diamond.id }}{% else %}Add New Diamond{% endif %}</h2>
+                <p>{% if is_edit %}Modify the details of this diamond in your inventory{% else %}Fill in the details to add a diamond to your inventory{% endif %}</p>
             </div>
         </div>
 
-        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-            Grading Specifications
+        <!-- Non-field errors -->
+        {% if form.non_field_errors %}
+        <div class="form-errors">
+            <ul>
+            {% for error in form.non_field_errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+            </ul>
         </div>
-        <div class="form-row" style="margin-bottom: 16px;">
-            <div class="form-group">
-                <label class="form-label" for="id_shape">Shape</label>
-                {{ form.shape }}
-                {{ form.shape.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_weight">Carat Weight (ct)</label>
-                {{ form.weight }}
-                {{ form.weight.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_color">Color</label>
-                {{ form.color }}
-                {{ form.color.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_clarity">Clarity</label>
-                {{ form.clarity }}
-                {{ form.clarity.errors }}
-            </div>
-        </div>
+        {% endif %}
 
-        <div class="form-row" style="margin-bottom: 16px;">
-            <div class="form-group">
-                <label class="form-label" for="id_cut">Cut</label>
-                {{ form.cut }}
-                {{ form.cut.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_polish">Polish</label>
-                {{ form.polish }}
-                {{ form.polish.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_symm">Symmetry</label>
-                {{ form.symm }}
-                {{ form.symm.errors }}
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="id_fluorescence_intensity">Fluorescence</label>
-                {{ form.fluorescence_intensity }}
-                {{ form.fluorescence_intensity.errors }}
-            </div>
-        </div>
+        <form method="POST" enctype="multipart/form-data" id="diamond-add-form">
+            {% csrf_token %}
 
-        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-            Lab & Pricing Details
-        </div>
-        <div class="form-row" style="margin-bottom: 16px;">
-            <div class="form-group">
-                <label class="form-label" for="id_lab">Lab</label>
-                {{ form.lab }}
-                {{ form.lab.errors }}
+            <!-- ═══════ Section 1: Basic Identifiers ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-fingerprint"></i> Basic Identifiers
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_report_no">Report / Certificate No</label>
-                {{ form.report_no }}
-                {{ form.report_no.errors }}
+            <div class="form-grid form-grid-3">
+                <div class="form-field">
+                    <label for="id_stock_id">Stock ID</label>
+                    {{ form.stock_id }}
+                    {% if form.stock_id.errors %}<span class="error-text">{{ form.stock_id.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_vendor_stock_id">Vendor Stock ID</label>
+                    {{ form.vendor_stock_id }}
+                    {% if form.vendor_stock_id.errors %}<span class="error-text">{{ form.vendor_stock_id.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_status">Status</label>
+                    {{ form.status }}
+                    {% if form.status.errors %}<span class="error-text">{{ form.status.errors.0 }}</span>{% endif %}
+                </div>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_measurement">Measurements</label>
-                {{ form.measurement }}
-                {{ form.measurement.errors }}
-            </div>
-        </div>
 
-        <div class="form-row" style="margin-bottom: 16px;">
-            <div class="form-group">
-                <label class="form-label" for="id_buyrate">Buy Rate ($)</label>
-                {{ form.buyrate }}
-                {{ form.buyrate.errors }}
+            <!-- ═══════ Section 2: Stone Characteristics ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-diamond"></i> Stone Characteristics
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_buyamt">Buy Total Amount ($)</label>
-                {{ form.buyamt }}
-                {{ form.buyamt.errors }}
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_shape">Shape</label>
+                    {{ form.shape }}
+                    {% if form.shape.errors %}<span class="error-text">{{ form.shape.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_ct">Carat (ct)</label>
+                    {{ form.ct }}
+                    {% if form.ct.errors %}<span class="error-text">{{ form.ct.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_color">Color</label>
+                    {{ form.color }}
+                    {% if form.color.errors %}<span class="error-text">{{ form.color.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_clarity">Clarity</label>
+                    {{ form.clarity }}
+                    {% if form.clarity.errors %}<span class="error-text">{{ form.clarity.errors.0 }}</span>{% endif %}
+                </div>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_salerate">Sale Rate ($)</label>
-                {{ form.salerate }}
-                {{ form.salerate.errors }}
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_cut">Cut</label>
+                    {{ form.cut }}
+                    {% if form.cut.errors %}<span class="error-text">{{ form.cut.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_polish">Polish</label>
+                    {{ form.polish }}
+                    {% if form.polish.errors %}<span class="error-text">{{ form.polish.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_symm">Symmetry</label>
+                    {{ form.symm }}
+                    {% if form.symm.errors %}<span class="error-text">{{ form.symm.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_fluo">Fluorescence</label>
+                    {{ form.fluo }}
+                    {% if form.fluo.errors %}<span class="error-text">{{ form.fluo.errors.0 }}</span>{% endif %}
+                </div>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_saleamt">Sale Total Amount ($)</label>
-                {{ form.saleamt }}
-                {{ form.saleamt.errors }}
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_fluo_color">Fluorescence Color</label>
+                    {{ form.fluo_color }}
+                    {% if form.fluo_color.errors %}<span class="error-text">{{ form.fluo_color.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_culet_size">Culet Size</label>
+                    {{ form.culet_size }}
+                    {% if form.culet_size.errors %}<span class="error-text">{{ form.culet_size.errors.0 }}</span>{% endif %}
+                </div>
             </div>
-        </div>
 
-        <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-blue-mid); margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-            Origin & Attachments
-        </div>
-        <div class="form-row" style="margin-bottom: 16px;">
-            <div class="form-group">
-                <label class="form-label" for="id_vendor_name">Vendor Name</label>
-                {{ form.vendor_name }}
-                {{ form.vendor_name.errors }}
+            <!-- ═══════ Section 3: Proportions & Measurements ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-ruler-combined"></i> Proportions & Measurements
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_location">Location / Location Box</label>
-                {{ form.location }}
-                {{ form.location.errors }}
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_measurements">Measurements</label>
+                    {{ form.measurements }}
+                    {% if form.measurements.errors %}<span class="error-text">{{ form.measurements.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_ratio">Ratio</label>
+                    {{ form.ratio }}
+                    {% if form.ratio.errors %}<span class="error-text">{{ form.ratio.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_table">Table %</label>
+                    {{ form.table }}
+                    {% if form.table.errors %}<span class="error-text">{{ form.table.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_depth">Depth %</label>
+                    {{ form.depth }}
+                    {% if form.depth.errors %}<span class="error-text">{{ form.depth.errors.0 }}</span>{% endif %}
+                </div>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="id_availability">Availability</label>
-                {{ form.availability }}
-                {{ form.availability.errors }}
+            <div class="form-grid form-grid-3">
+                <div class="form-field">
+                    <label for="id_length">Length (mm)</label>
+                    {{ form.length }}
+                    {% if form.length.errors %}<span class="error-text">{{ form.length.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_width">Width (mm)</label>
+                    {{ form.width }}
+                    {% if form.width.errors %}<span class="error-text">{{ form.width.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_height">Height (mm)</label>
+                    {{ form.height }}
+                    {% if form.height.errors %}<span class="error-text">{{ form.height.errors.0 }}</span>{% endif %}
+                </div>
             </div>
-        </div>
 
-        <div class="form-group">
-            <label class="form-label" for="id_certfile_link">Certificate URL</label>
-            {{ form.certfile_link }}
-            {{ form.certfile_link.errors }}
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="id_image_url">Image URL</label>
-            {{ form.image_url }}
-            {{ form.image_url.errors }}
-        </div>
+            <!-- ═══════ Section 4: Girdle, Crown & Pavilion ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-circle-half-stroke"></i> Girdle, Crown & Pavilion
+            </div>
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_girdle_thin">Girdle Thin</label>
+                    {{ form.girdle_thin }}
+                    {% if form.girdle_thin.errors %}<span class="error-text">{{ form.girdle_thin.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_girdle_thick">Girdle Thick</label>
+                    {{ form.girdle_thick }}
+                    {% if form.girdle_thick.errors %}<span class="error-text">{{ form.girdle_thick.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_girdle_percent">Girdle %</label>
+                    {{ form.girdle_percent }}
+                    {% if form.girdle_percent.errors %}<span class="error-text">{{ form.girdle_percent.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_girdle_condition">Girdle Condition</label>
+                    {{ form.girdle_condition }}
+                    {% if form.girdle_condition.errors %}<span class="error-text">{{ form.girdle_condition.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_crown_height">Crown Height</label>
+                    {{ form.crown_height }}
+                    {% if form.crown_height.errors %}<span class="error-text">{{ form.crown_height.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_crown_angle">Crown Angle</label>
+                    {{ form.crown_angle }}
+                    {% if form.crown_angle.errors %}<span class="error-text">{{ form.crown_angle.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_pavilion_angle">Pavilion Angle</label>
+                    {{ form.pavilion_angle }}
+                    {% if form.pavilion_angle.errors %}<span class="error-text">{{ form.pavilion_angle.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_pavilion_depth">Pavilion Depth</label>
+                    {{ form.pavilion_depth }}
+                    {% if form.pavilion_depth.errors %}<span class="error-text">{{ form.pavilion_depth.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
 
-        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
-            <a href="{% url 'inventory:list' %}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save Diamond</button>
-        </div>
-    </form>
+            <!-- ═══════ Section 5: Lab & Certification ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-flask"></i> Lab & Certification
+            </div>
+            <div class="form-grid form-grid-2">
+                <div class="form-field">
+                    <label for="id_lab">Lab</label>
+                    {{ form.lab }}
+                    {% if form.lab.errors %}<span class="error-text">{{ form.lab.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_cert_number">Report / Certificate No</label>
+                    {{ form.cert_number }}
+                    {% if form.cert_number.errors %}<span class="error-text">{{ form.cert_number.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+
+            <!-- ═══════ Section 6: Pricing ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-dollar-sign"></i> Pricing Details
+            </div>
+            <div class="form-grid form-grid-4">
+                <div class="form-field">
+                    <label for="id_buyrate">Buy Rate ($)</label>
+                    {{ form.buyrate }}
+                    {% if form.buyrate.errors %}<span class="error-text">{{ form.buyrate.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_buyamt">Buy Amount ($)</label>
+                    {{ form.buyamt }}
+                    {% if form.buyamt.errors %}<span class="error-text">{{ form.buyamt.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_price_per_rate">Sale Rate ($)</label>
+                    {{ form.price_per_rate }}
+                    {% if form.price_per_rate.errors %}<span class="error-text">{{ form.price_per_rate.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_sale_amt">Sale Amount ($)</label>
+                    {{ form.sale_amt }}
+                    {% if form.sale_amt.errors %}<span class="error-text">{{ form.sale_amt.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+
+            <!-- ═══════ Section 7: Origin, Vendor & Logistics ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-building"></i> Origin, Vendor & Logistics
+            </div>
+            <div class="form-grid form-grid-2">
+                <div class="form-field">
+                    <label for="id_vendor">Vendor</label>
+                    {{ form.vendor }}
+                    {% if form.vendor.errors %}<span class="error-text">{{ form.vendor.errors.0 }}</span>{% endif %}
+                    <a href="{% url 'contacts:create' %}?type=Vendor&next={% url 'inventory:create' %}" class="add-vendor-link" target="_blank">
+                        <i class="fa-solid fa-plus"></i> Add New Vendor
+                    </a>
+                </div>
+                <div class="form-field">
+                    <label for="id_location">Location</label>
+                    {{ form.location }}
+                    {% if form.location.errors %}<span class="error-text">{{ form.location.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="form-grid form-grid-3">
+                <div class="form-field">
+                    <label for="id_delivery_day">Delivery Days</label>
+                    {{ form.delivery_day }}
+                    {% if form.delivery_day.errors %}<span class="error-text">{{ form.delivery_day.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_return_timeline">Return Timeline</label>
+                    {{ form.return_timeline }}
+                    {% if form.return_timeline.errors %}<span class="error-text">{{ form.return_timeline.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label for="id_video_link">Video Link</label>
+                    {{ form.video_link }}
+                    {% if form.video_link.errors %}<span class="error-text">{{ form.video_link.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+
+            <!-- ═══════ Section 6: Attachments (File Uploads / Links) ═══════ -->
+            <div class="form-section-title">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Attachments
+            </div>
+            <div class="upload-grid">
+                <!-- Image Attachment -->
+                <div class="attachment-container">
+                    <div class="upload-zone" id="image-upload-zone">
+                        {{ form.image_file }}
+                        <i class="fa-solid fa-image upload-icon"></i>
+                        <span class="upload-label">Upload Diamond Image</span>
+                        <span class="upload-hint">Drag & drop or click to upload (PNG, JPG, WebP)</span>
+                        <img class="upload-preview" id="image-preview" alt="Preview">
+                        <span class="upload-filename" id="image-filename"></span>
+                        {% if form.image_file.errors %}<span class="error-text">{{ form.image_file.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="or-separator">— OR —</div>
+                    <div class="url-input-field">
+                        <label for="id_image_link">Pasted Image URL</label>
+                        {{ form.image_link }}
+                        {% if form.image_link.errors %}<span class="error-text">{{ form.image_link.errors.0 }}</span>{% endif %}
+                    </div>
+                </div>
+
+                <!-- Certificate Attachment -->
+                <div class="attachment-container">
+                    <div class="upload-zone" id="cert-upload-zone">
+                        {{ form.certificate_file }}
+                        <i class="fa-solid fa-file-pdf upload-icon"></i>
+                        <span class="upload-label">Upload Certificate File</span>
+                        <span class="upload-hint">Drag & drop or click to upload (PDF, PNG, JPG)</span>
+                        <img class="upload-preview" id="cert-preview" alt="Preview">
+                        <span class="upload-filename" id="cert-filename"></span>
+                        {% if form.certificate_file.errors %}<span class="error-text">{{ form.certificate_file.errors.0 }}</span>{% endif %}
+                    </div>
+                    <div class="or-separator">— OR —</div>
+                    <div class="url-input-field">
+                        <label for="id_certfile_link">Pasted Certificate URL</label>
+                        {{ form.certfile_link }}
+                        {% if form.certfile_link.errors %}<span class="error-text">{{ form.certfile_link.errors.0 }}</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════ Actions ═══════ -->
+            <div class="form-actions">
+                <a href="{% url 'inventory:list' %}" class="btn btn-cancel">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-save">
+                    <i class="fa-solid fa-check"></i> {% if is_edit %}Update Diamond{% else %}Save Diamond{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
+
+<!-- Add New Vendor Modal Overlay -->
+<div id="vendor-modal-overlay" class="vendor-modal-overlay">
+    <div class="vendor-modal">
+        <div class="vendor-modal-header">
+            <h3><i class="fa-solid fa-building"></i> Add New Vendor</h3>
+            <button type="button" class="close-vendor-modal" id="close-vendor-modal-btn">&times;</button>
+        </div>
+        <form id="ajax-vendor-form">
+            <div class="vendor-modal-body">
+                <div id="vendor-modal-error" class="vendor-modal-error-msg" style="display: none;"></div>
+                
+                <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+                    <div class="form-field">
+                        <label for="modal_vendor_name">Vendor Name *</label>
+                        <input type="text" id="modal_vendor_name" name="name" class="form-control" placeholder="e.g. John Doe" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="modal_vendor_code">Vendor Code *</label>
+                        <input type="text" id="modal_vendor_code" name="code" class="form-control" placeholder="e.g. JD01" required>
+                    </div>
+                </div>
+                
+                <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+                    <div class="form-field">
+                        <label for="modal_vendor_company">Company Name</label>
+                        <input type="text" id="modal_vendor_company" name="company" class="form-control" placeholder="e.g. Acme Diamonds">
+                    </div>
+                    <div class="form-field">
+                        <label for="modal_vendor_phone">Phone</label>
+                        <input type="text" id="modal_vendor_phone" name="phone" class="form-control" placeholder="e.g. +91 9999999999">
+                    </div>
+                </div>
+                
+                <div class="form-grid form-grid-2">
+                    <div class="form-field">
+                        <label for="modal_vendor_email">Email</label>
+                        <input type="email" id="modal_vendor_email" name="email" class="form-control" placeholder="e.g. vendor@example.com">
+                    </div>
+                    <div class="form-field">
+                        <label for="modal_vendor_city">City</label>
+                        <input type="text" id="modal_vendor_city" name="city" class="form-control" placeholder="e.g. Mumbai">
+                    </div>
+                </div>
+            </div>
+            <div class="vendor-modal-footer">
+                <button type="button" class="btn btn-cancel" id="cancel-vendor-modal-btn">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </button>
+                <button type="submit" class="btn btn-save" id="submit-vendor-modal-btn">
+                    <i class="fa-solid fa-check"></i> Save Vendor
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ── File Upload Zone Logic ──────────────────────
+    function setupUploadZone(zoneId, inputId, previewId, filenameId) {
+        const zone = document.getElementById(zoneId);
+        const input = zone.querySelector('input[type="file"]');
+        const preview = document.getElementById(previewId);
+        const filename = document.getElementById(filenameId);
+
+        // Drag and drop events
+        ['dragenter', 'dragover'].forEach(evt => {
+            zone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            zone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+            });
+        });
+        zone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                input.files = files;
+                handleFile(files[0], zone, preview, filename);
+            }
+        });
+
+        // File input change
+        input.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                handleFile(this.files[0], zone, preview, filename);
+            }
+        });
+    }
+
+    function handleFile(file, zone, preview, filenameEl) {
+        zone.classList.add('has-file');
+        filenameEl.textContent = file.name;
+        filenameEl.style.display = 'block';
+
+        // Show image preview for image files
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        } else {
+            // PDF or non-image — just show filename
+            preview.style.display = 'none';
+        }
+    }
+
+    setupUploadZone('image-upload-zone', 'id_image_file', 'image-preview', 'image-filename');
+    setupUploadZone('cert-upload-zone', 'id_certificate_file', 'cert-preview', 'cert-filename');
+
+    // ── Auto-calculate Sale Amount ──────────────────────
+    const ctInput = document.getElementById('id_ct');
+    const saleRateInput = document.getElementById('id_price_per_rate');
+    const saleAmtInput = document.getElementById('id_sale_amt');
+    const buyRateInput = document.getElementById('id_buyrate');
+    const buyAmtInput = document.getElementById('id_buyamt');
+
+    function calcAmount(rateInput, amtInput) {
+        const ct = parseFloat(ctInput.value) || 0;
+        const rate = parseFloat(rateInput.value) || 0;
+        if (ct > 0 && rate > 0) {
+            amtInput.value = (ct * rate).toFixed(2);
+        }
+    }
+
+    if (ctInput && saleRateInput && saleAmtInput) {
+        ctInput.addEventListener('input', () => {
+            calcAmount(saleRateInput, saleAmtInput);
+            calcAmount(buyRateInput, buyAmtInput);
+        });
+        saleRateInput.addEventListener('input', () => calcAmount(saleRateInput, saleAmtInput));
+    }
+    if (buyRateInput && buyAmtInput) {
+        buyRateInput.addEventListener('input', () => calcAmount(buyRateInput, buyAmtInput));
+    }
+
+    // ── Add New Vendor Modal Logic ──────────────────────
+    const addVendorLink = document.querySelector('.add-vendor-link');
+    const modalOverlay = document.getElementById('vendor-modal-overlay');
+    const closeBtn = document.getElementById('close-vendor-modal-btn');
+    const cancelBtn = document.getElementById('cancel-vendor-modal-btn');
+    const modalForm = document.getElementById('ajax-vendor-form');
+    const modalError = document.getElementById('vendor-modal-error');
+    const vendorSelect = document.getElementById('id_vendor');
+
+    if (addVendorLink && modalOverlay) {
+        addVendorLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            // Reset modal form
+            modalForm.reset();
+            modalError.style.display = 'none';
+            modalError.textContent = '';
+            // Open modal
+            modalOverlay.classList.add('active');
+        });
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+        }
+
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+        // Close when clicking outside the modal dialog content
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        // Form Submission
+        modalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            modalError.style.display = 'none';
+            modalError.textContent = '';
+
+            const name = document.getElementById('modal_vendor_name').value.trim();
+            const code = document.getElementById('modal_vendor_code').value.trim();
+            const company = document.getElementById('modal_vendor_company').value.trim();
+            const phone = document.getElementById('modal_vendor_phone').value.trim();
+            const email = document.getElementById('modal_vendor_email').value.trim();
+            const city = document.getElementById('modal_vendor_city').value.trim();
+
+            if (!name || !code) {
+                modalError.textContent = 'Name and Code are required.';
+                modalError.style.display = 'block';
+                return;
+            }
+
+            // Get CSRF Token
+            const csrfTokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
+            const csrfToken = csrfTokenInput ? csrfTokenInput.value : '';
+
+            // Send AJAX POST request
+            fetch('/contacts/ajax-add-vendor/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({
+                    name: name,
+                    code: code,
+                    company: company,
+                    phone: phone,
+                    email: email,
+                    city: city
+                })
+            })
+            .then(response => {
+                return response.json().then(data => {
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Server error occurred.');
+                    }
+                    return data;
+                });
+            })
+            .then(data => {
+                if (data.success && data.vendor) {
+                    // Create new option in dropdown select and mark it active
+                    const newOpt = new Option(data.vendor.display, data.vendor.code, true, true);
+                    vendorSelect.add(newOpt);
+                    // Select it
+                    vendorSelect.value = data.vendor.code;
+                    // Trigger change event just in case other listener relies on it
+                    vendorSelect.dispatchEvent(new Event('change'));
+                    closeModal();
+                } else {
+                    throw new Error(data.error || 'Failed to save vendor.');
+                }
+            })
+            .catch(error => {
+                modalError.textContent = error.message;
+                modalError.style.display = 'block';
+            });
+        });
+    }
+});
+</script>
 {% endblock %}

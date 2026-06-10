@@ -10,6 +10,7 @@ class Diamond(models.Model):
         ('Non-Certi', 'Non-Certi'),
         ('On Memo', 'On Memo'),
         ('Sold', 'Sold'),
+        ('Hold', 'Hold'),
     ]
     
     # 2. Status (db column availability)
@@ -112,7 +113,7 @@ class Diamond(models.Model):
     location = models.CharField(max_length=255, null=True, blank=True)
     return_timeline = models.CharField(max_length=100, null=True, blank=True)
     delivery_day = models.CharField(db_column='delivery_day', max_length=255, null=True, blank=True)
-    certfile_link = models.CharField(db_column='certfile_link', max_length=1000, null=True, blank=True)
+    certfile_link = models.URLField(db_column='certfile_link', max_length=1000, null=True, blank=True)
     actual_shape = models.CharField(db_column='actual_shape', max_length=100, null=True, blank=True)
     original_color = models.CharField(db_column='original_color', max_length=100, null=True, blank=True)
     image_original_link = models.URLField(db_column='image_original_link', null=True, blank=True)

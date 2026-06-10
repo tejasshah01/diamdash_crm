@@ -8,12 +8,22 @@ class Memo(models.Model):
         ('Purchase', 'Purchase Memo'),
     ]
 
+    MEMO_FOR_CHOICES = [
+        ('DiamDash', 'DiamDash'),
+        ('Rajat Ornaments', 'Rajat Ornaments'),
+    ]
+
     memo_id = models.CharField(max_length=50, unique=True)
     contact = models.ForeignKey(Contact, on_delete=models.CASCADE, related_name='memos')
     memo_type = models.CharField(max_length=20, choices=MEMO_TYPES, default='Sales')
+    memo_for = models.CharField(max_length=50, choices=MEMO_FOR_CHOICES, default='DiamDash', null=True, blank=True)
     date_issued = models.DateField()
     due_date = models.DateField(null=True, blank=True)
     stones = models.ManyToManyField(Diamond, through='MemoItem', related_name='memos')
+    discount_value = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    discount_type = models.CharField(max_length=20, choices=[('percent', '%'), ('amount', '$')], default='percent')
+    gross_total = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
+    net_total = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
     remarks = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -32,6 +42,14 @@ class MemoItem(models.Model):
     memo = models.ForeignKey(Memo, on_delete=models.CASCADE, related_name='items')
     diamond = models.ForeignKey(Diamond, on_delete=models.DO_NOTHING, related_name='memo_items')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    
+    # Custom / cached fields for the items
+    description = models.CharField(max_length=255, null=True, blank=True)
+    weight = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    amount = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    remarks = models.TextField(null=True, blank=True)
+    
     date_updated = models.DateTimeField(auto_now=True)
 
     class Meta:

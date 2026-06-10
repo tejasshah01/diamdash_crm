@@ -1,8 +1,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Sum, Q
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from decimal import Decimal
 from .models import Memo, MemoItem, Invoice, CreditDebitNote
 from .forms import MemoForm, InvoiceForm, CreditDebitNoteForm
 from inventory.models import Diamond
@@ -79,28 +81,178 @@ def memo_create(request):
         if form.is_valid():
             with transaction.atomic():
                 memo = form.save()
-                stock_ids = form.cleaned_data['stone_ids']
                 
-                # Fetch diamonds and associate
-                diamonds = Diamond.objects.filter(stock_id__in=stock_ids)
-                for d in diamonds:
-                    MemoItem.objects.create(
-                        memo=memo,
-                        diamond=d,
-                        status='Pending'
-                    )
-                    # Update diamond status
+                # Retrieve individual items from post lists
+                item_stock_ids = request.POST.getlist('item_stock_id')
+                item_descriptions = request.POST.getlist('item_description')
+                item_weights = request.POST.getlist('item_weight')
+                item_rates = request.POST.getlist('item_rate')
+                item_amounts = request.POST.getlist('item_amount')
+                item_remarks = request.POST.getlist('item_remarks')
+                
+                for stock_id, desc, weight, rate, amt, rem in zip(item_stock_ids, item_descriptions, item_weights, item_rates, item_amounts, item_remarks):
+                    stock_id_clean = stock_id.strip()
+                    if not stock_id_clean:
+                        continue
+                        
+                    # Find or create/link Diamond
+                    try:
+                        d = Diamond.objects.get(stock_id=stock_id_clean)
+                    except Diamond.DoesNotExist:
+                        # Create fallback stone in Diamond model
+                        w_val = Decimal(weight) if weight else None
+                        r_val = Decimal(rate) if rate else None
+                        a_val = Decimal(amt) if amt else None
+                        
+                        d = Diamond.objects.create(
+                            stock_id=stock_id_clean,
+                            status='On Memo',
+                            shape=desc.split('-')[0].strip() if '-' in desc else 'Round',
+                            ct=w_val,
+                            price_per_rate=r_val,
+                            sale_amt=a_val
+                        )
+                    
+                    # Update status
                     d.status = 'On Memo'
                     d.save()
                     
+                    # Create MemoItem
+                    MemoItem.objects.create(
+                        memo=memo,
+                        diamond=d,
+                        status='Pending',
+                        description=desc.strip(),
+                        weight=Decimal(weight) if weight else None,
+                        rate=Decimal(rate) if rate else None,
+                        amount=Decimal(amt) if amt else None,
+                        remarks=rem.strip() if rem else ''
+                    )
+            
             if memo.memo_type == 'Sales':
                 return redirect('transactions:memo_list')
             else:
                 return redirect('transactions:purchase_memo_list')
     else:
         memo_type = request.GET.get('type', 'Sales')
-        form = MemoForm(initial={'memo_type': memo_type, 'date_issued': timezone.now().date()})
+        prefix = 'MEM' if memo_type == 'Sales' else 'PMEM'
+        now_str = timezone.now().strftime('%Y')
+        memo_count = Memo.objects.filter(memo_type=memo_type).count() + 1
+        memo_id = f"{prefix}-{now_str}-{memo_count:04d}"
+        
+        form = MemoForm(initial={
+            'memo_type': memo_type,
+            'memo_id': memo_id,
+            'date_issued': timezone.now().date(),
+            'memo_for': 'DiamDash',
+            'discount_value': 0.00,
+            'discount_type': 'percent',
+            'gross_total': 0.00,
+            'net_total': 0.00
+        })
+        
+        # Load prefilled stones if query param is set
+        stones_param = request.GET.get('stones', '')
+        prefilled_stones = []
+        if stones_param:
+            stock_ids = [s.strip() for s in stones_param.split(',') if s.strip()]
+            prefilled_stones = list(Diamond.objects.filter(stock_id__in=stock_ids))
+            
+        return render(request, 'transactions/memo_form.html', {
+            'form': form,
+            'prefilled_stones': prefilled_stones
+        })
     return render(request, 'transactions/memo_form.html', {'form': form})
+
+
+# API to fetch available diamonds for typeahead autocomplete
+@login_required
+def available_diamonds_api(request):
+    q = request.GET.get('q', '').strip()
+    if not q:
+        return JsonResponse({'diamonds': []})
+        
+    diamonds = Diamond.objects.filter(
+        Q(stock_id__icontains=q)
+    ).values('id', 'stock_id', 'shape', 'ct', 'price_per_rate', 'sale_amt', 'color', 'clarity', 'lab', 'cert_number')[:20]
+    return JsonResponse({'diamonds': list(diamonds)})
+
+
+# PDF Preview view
+@login_required
+def memo_pdf_preview(request, memo_id):
+    memo = get_object_or_404(Memo, memo_id=memo_id)
+    contact = memo.contact
+    
+    # Construct data dict matching the template formats exactly
+    data = {
+        'memo': {
+            'memo_no': memo.memo_id,
+            'memo_date': memo.date_issued.strftime('%Y-%m-%d'),
+        },
+        'customer': {
+            'bill_to': {
+                'name': contact.name,
+                'address': contact.address,
+                'address_2': '',
+                'city': contact.city,
+                'state': '',
+                'zip_code': '',
+                'phone': contact.phone,
+                'email': contact.email,
+            },
+            'ship_to': {
+                'name': contact.name,
+                'address': contact.address,
+                'address_2': '',
+                'city': contact.city,
+                'state': '',
+                'zip_code': '',
+                'phone': contact.phone,
+                'email': contact.email,
+            }
+        },
+        'discount': {
+            'value': float(memo.discount_value),
+            'type': memo.discount_type,
+        },
+        'summary': {
+            'gross_total': float(memo.gross_total),
+            'grand_total': float(memo.gross_total),
+            'net_total': float(memo.net_total),
+        },
+        'stones': []
+    }
+    
+    for idx, item in enumerate(memo.items.all().order_by('id')):
+        data['stones'].append({
+            'stock_no': item.diamond.stock_id or f"Loose-{item.diamond.id}",
+            'description': item.description or f"{item.diamond.shape or ''} {item.diamond.color or ''}/{item.diamond.clarity or ''}",
+            'weight': float(item.weight) if item.weight is not None else (float(item.diamond.ct) if item.diamond.ct else 0.0),
+            'sale_rate': float(item.rate) if item.rate is not None else (float(item.diamond.price_per_rate) if item.diamond.price_per_rate else 0.0),
+            'sale_amount': float(item.amount) if item.amount is not None else (float(item.diamond.sale_amt) if item.diamond.sale_amt else 0.0),
+            'remarks': item.remarks or ''
+        })
+        
+    import base64
+    import os
+    from django.conf import settings
+
+    def get_base64_image(filename):
+        path = os.path.join(settings.BASE_DIR, 'static', 'images', filename)
+        try:
+            with open(path, 'rb') as f:
+                return f"data:image/png;base64,{base64.b64encode(f.read()).decode('utf-8')}"
+        except Exception:
+            return ""
+
+    context = {
+        'memo': memo,
+        'data': data,
+        'logo_url_diamdash': get_base64_image('diamdash_logo.png'),
+        'logo_url_rajat': get_base64_image('rajat_logo.png'),
+    }
+    return render(request, 'transactions/memo_pdf_preview.html', context)
 
 # Create Invoice
 @login_required
@@ -125,7 +277,24 @@ def invoice_create(request):
                 return redirect('transactions:purchase_invoice_list')
     else:
         invoice_type = request.GET.get('type', 'Sales')
-        form = InvoiceForm(initial={'invoice_type': invoice_type, 'date_issued': timezone.now().date(), 'due_date': timezone.now().date() + timezone.timedelta(days=30)})
+        stones_param = request.GET.get('stones', '')
+        
+        initial_data = {
+            'invoice_type': invoice_type, 
+            'date_issued': timezone.now().date(), 
+            'due_date': timezone.now().date() + timezone.timedelta(days=30)
+        }
+        
+        if stones_param:
+            stock_ids = [s.strip() for s in stones_param.split(',') if s.strip()]
+            initial_data['stone_ids'] = ', '.join(stock_ids)
+            
+            # Auto-calculate sum of sale amounts
+            total_sum = Diamond.objects.filter(stock_id__in=stock_ids).aggregate(total=Sum('sale_amt'))['total']
+            if total_sum:
+                initial_data['total_amount'] = float(total_sum)
+                
+        form = InvoiceForm(initial=initial_data)
     return render(request, 'transactions/invoice_form.html', {'form': form})
 
 # Create Credit/Debit Note
