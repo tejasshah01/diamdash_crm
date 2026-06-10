@@ -1347,6 +1347,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!colToggleMenu.contains(e.target) && !colToggleBtn.contains(e.target)) {
             colToggleMenu.style.display = 'none';
         }
+        if (importDropdownMenu && !importDropdownMenu.contains(e.target) && e.target !== importDropdownBtn) {
+            importDropdownMenu.style.display = 'none';
+        }
     });
 
     // Funnel Filter Dropdown Toggle

@@ -321,3 +321,107 @@ class BulkImportTestCase(TestCase):
         
         # Database counts should remain exactly the same
         self.assertEqual(Diamond.objects.filter(vendor=self.vendor).count(), 3)
+
+    def test_bulk_import_history_logging(self):
+        """Test that history log records are saved correctly on successful bulk imports"""
+        from inventory.models import BulkImportHistory
+        
+        csv_data = (
+            "Barcode,Shape,Weight,Color,Clarity,Report No,Branch\n"
+            "STK999,Round Brilliant,1.55,D,VS1,GIA-99999,Los Angeles\n"
+        )
+        csv_file = io.BytesIO(csv_data.encode('utf-8'))
+        csv_file.name = 'test_upload.csv'
+        
+        # Verify no history exists initially
+        self.assertEqual(BulkImportHistory.objects.count(), 0)
+        
+        response = self.client.post(self.import_url, {
+            'vendor_code': 'VND-TEST-001',
+            'file': csv_file
+        })
+        self.assertEqual(response.status_code, 200)
+        
+        # Verify a history record is created with correct statistics
+        self.assertEqual(BulkImportHistory.objects.count(), 1)
+        history = BulkImportHistory.objects.first()
+        self.assertEqual(history.vendor, self.vendor)
+        self.assertEqual(history.filename, 'test_upload.csv')
+        self.assertEqual(history.inserted_count, 1)
+        self.assertEqual(history.updated_count, 0)
+        self.assertEqual(history.deleted_count, 0)
+        self.assertEqual(history.imported_count, 1)
+        self.assertEqual(history.user, self.user)
+
+    def test_bulk_import_vendor_last_upload_api(self):
+        """Test the GET API for checking a vendor's last uploaded details"""
+        # 1. Check vendor last import when no history exists
+        response = self.client.get(self.import_url, {'vendor_code': 'VND-TEST-001'})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['success'])
+        self.assertFalse(data['has_history'])
+        
+        # 2. Seed a history log
+        from inventory.models import BulkImportHistory
+        BulkImportHistory.objects.create(
+            vendor=self.vendor,
+            filename='pre_seeded.csv',
+            inserted_count=5,
+            updated_count=2,
+            deleted_count=1,
+            imported_count=7,
+            user=self.user
+        )
+        
+        # 3. Check vendor last import again
+        response = self.client.get(self.import_url, {'vendor_code': 'VND-TEST-001'})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['success'])
+        self.assertTrue(data['has_history'])
+        self.assertEqual(data['filename'], 'pre_seeded.csv')
+        self.assertEqual(data['inserted'], 5)
+        self.assertEqual(data['updated'], 2)
+        self.assertEqual(data['deleted'], 1)
+        self.assertIn('timestamp', data)
+
+    def test_bulk_import_history_list_api(self):
+        """Test the GET API that fetches the bulk import history logs list"""
+        history_url = reverse('inventory:bulk_import_history')
+        
+        # Verify initially empty list
+        response = self.client.get(history_url)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['success'])
+        self.assertEqual(len(data['history']), 0)
+        
+        # Seed 2 history logs
+        from inventory.models import BulkImportHistory
+        BulkImportHistory.objects.create(
+            vendor=self.vendor,
+            filename='first_log.csv',
+            inserted_count=10,
+            imported_count=10,
+            user=self.user
+        )
+        BulkImportHistory.objects.create(
+            vendor=self.vendor,
+            filename='second_log.csv',
+            inserted_count=20,
+            imported_count=20,
+            user=self.user
+        )
+        
+        # Verify history logs list contains pre-seeded items in descending order
+        response = self.client.get(history_url)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['success'])
+        self.assertEqual(len(data['history']), 2)
+        self.assertEqual(data['history'][0]['filename'], 'second_log.csv')
+        self.assertEqual(data['history'][0]['inserted'], 20)
+        self.assertEqual(data['history'][1]['filename'], 'first_log.csv')
+        self.assertEqual(data['history'][1]['inserted'], 10)
+

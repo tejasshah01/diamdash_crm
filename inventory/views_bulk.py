@@ -278,7 +278,31 @@ class BulkImportView(LoginRequiredMixin, View):
         """
         API endpoint that returns active vendors in JSON format.
         Used to populate the vendor dropdown dynamically inside the bulk import modal.
+        If vendor_code parameter is provided, returns last import stats for that vendor.
         """
+        vendor_code = request.GET.get('vendor_code')
+        if vendor_code:
+            from inventory.models import BulkImportHistory
+            last_import = BulkImportHistory.objects.filter(vendor__code=vendor_code).order_by('-timestamp').first()
+            if last_import:
+                timestamp_str = last_import.timestamp.strftime('%b %d, %Y %I:%M %p')
+                return JsonResponse({
+                    'success': True,
+                    'has_history': True,
+                    'timestamp': timestamp_str,
+                    'filename': last_import.filename,
+                    'inserted': last_import.inserted_count,
+                    'updated': last_import.updated_count,
+                    'deleted': last_import.deleted_count,
+                    'skipped': last_import.skipped_count,
+                    'imported': last_import.imported_count,
+                })
+            else:
+                return JsonResponse({
+                    'success': True,
+                    'has_history': False
+                })
+
         vendors = Contact.objects.filter(contact_type='Vendor', status='Active').order_by('name')
         
         # Build map of code -> full name from raw vendors table where available
@@ -796,6 +820,19 @@ class BulkImportView(LoginRequiredMixin, View):
 
                 # Delete stale records for this vendor
                 deleted_count, _ = Diamond.objects.filter(vendor=vendor).exclude(id__in=processed_ids).delete()
+
+                # Save bulk import history log
+                from inventory.models import BulkImportHistory
+                BulkImportHistory.objects.create(
+                    vendor=vendor,
+                    filename=uploaded_file.name,
+                    inserted_count=inserted_count,
+                    updated_count=updated_count,
+                    deleted_count=deleted_count,
+                    skipped_count=len(skipped_rows),
+                    imported_count=inserted_count + updated_count,
+                    user=request.user if request.user.is_authenticated else None
+                )
         except Exception as e:
             return JsonResponse({'success': False, 'error': f'Database sync error: {str(e)}'}, status=500)
 
@@ -809,3 +846,26 @@ class BulkImportView(LoginRequiredMixin, View):
             'skipped': skipped_rows,
             'processed_diamonds': processed_diamonds
         })
+
+
+class BulkImportHistoryView(LoginRequiredMixin, View):
+    def get(self, request, *args, **kwargs):
+        from inventory.models import BulkImportHistory
+        history = BulkImportHistory.objects.select_related('vendor', 'user').all().order_by('-timestamp')[:50]
+        history_list = []
+        for h in history:
+            history_list.append({
+                'id': h.id,
+                'vendor_name': h.vendor.name if h.vendor else 'Unknown',
+                'vendor_code': h.vendor.code if h.vendor else '',
+                'timestamp': h.timestamp.strftime('%b %d, %Y %I:%M %p'),
+                'filename': h.filename,
+                'inserted': h.inserted_count,
+                'updated': h.updated_count,
+                'deleted': h.deleted_count,
+                'skipped': h.skipped_count,
+                'imported': h.imported_count,
+                'username': h.user.username if h.user else 'System'
+            })
+        return JsonResponse({'success': True, 'history': history_list})
+
